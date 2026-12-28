@@ -247,17 +247,21 @@ function renderProductsTable() {
       </td>
       <td class="px-3 py-3"><span class="text-[11px] font-black px-2.5 py-1 rounded-full bg-sand">${CAT[p.category] || p.category}</span></td>
       <td class="px-3 py-3 whitespace-nowrap">
-        <span class="font-black">${fmt(p.price)}</span>
-        ${p.old_price ? `<span class="text-[11px] text-coffee/40 line-through block">${fmt(p.old_price)}</span>` : ''}
+        <div class="flex items-center gap-1">
+          <span class="text-coffee/40 text-xs font-bold">$</span>
+          <input type="number" step="0.01" min="0" value="${p.price}" onchange="quickUpdate('${p.id}','price',this.value)"
+                 class="w-20 bg-cream border border-transparent hover:border-gold/40 focus:border-gold rounded-lg px-2 py-1 text-sm font-black transition">
+        </div>
+        ${p.old_price ? `<span class="text-[11px] text-coffee/40 line-through block mt-0.5">${fmt(p.old_price)}</span>` : ''}
       </td>
       <td class="px-3 py-3">
-        <span class="font-black ${Number(p.stock) <= 15 ? 'text-red-600' : 'text-emerald-700'}">${fmtInt(p.stock)}</span>
-        <span class="text-[11px] text-coffee/50 block">${esc(p.weight || '')}</span>
+        <input type="number" min="0" value="${p.stock}" onchange="quickUpdate('${p.id}','stock',this.value)"
+               class="w-16 bg-cream border border-transparent hover:border-gold/40 focus:border-gold rounded-lg px-2 py-1 text-sm font-black transition ${Number(p.stock) <= 15 ? 'text-red-600' : 'text-emerald-700'}">
+        <span class="text-[11px] text-coffee/50 block mt-0.5">${esc(p.weight || '')}</span>
       </td>
       <td class="px-3 py-3">
-        ${p.is_active
-          ? '<span class="text-[11px] font-black px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">معروض</span>'
-          : '<span class="text-[11px] font-black px-2.5 py-1 rounded-full bg-gray-200 text-gray-600">مخفي</span>'}
+        <button onclick="quickToggleActive('${p.id}')" class="text-[11px] font-black px-2.5 py-1 rounded-full transition ${p.is_active ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'}"
+                title="اضغط للتبديل">${p.is_active ? 'معروض' : 'مخفي'}</button>
       </td>
       <td class="px-4 py-3 text-left whitespace-nowrap">
         <button onclick='openProductForm(${JSON.stringify(p.id)})' class="text-xs font-black px-3 py-1.5 rounded-full border border-gold/40 hover:bg-ink hover:text-cream transition">تعديل</button>
@@ -297,7 +301,11 @@ function openProductForm(id) {
     $('pActive').checked = !!p.is_active;
   } else {
     $('productFormTitle').textContent = 'منتج جديد';
+    $('pImage').value = '';
   }
+  updateImagePreview();
+  renderImageLibrary();
+  $('uploadStatus').classList.add('hidden');
   $('productModal').classList.remove('hidden');
   $('productModal').classList.add('flex');
   setTimeout(() => $('pNameAr').focus(), 60);
@@ -360,6 +368,285 @@ function closeConfirm() {
   $('confirmModal').classList.remove('flex');
 }
 
+/* ─────────── الصور: ضغط + رفع + مكتبة ─────────── */
+const IMAGE_LIBRARY = [
+  'assets/product-nano-lot.jpg', 'assets/product-roasted.jpg', 'assets/product-green.jpg',
+  'assets/product-qahwa.jpg', 'assets/product-espresso.jpg', 'assets/product-gift.jpg',
+  'assets/product-filter.jpg', 'assets/hero-yafa.jpg'
+];
+
+function renderImageLibrary() {
+  const urls = [...new Set([...IMAGE_LIBRARY, ...PRODUCTS.map(p => p.image_url).filter(Boolean)])].slice(0, 16);
+  const box = $('imageLibrary');
+  if (!box) return;
+  box.innerHTML = urls.map(u => `
+    <button type="button" onclick="pickImage('${u.replace(/'/g, "\\'")}')" title="${esc(u)}"
+            class="w-9 h-9 rounded-lg overflow-hidden border border-gold/30 hover:ring-2 hover:ring-gold transition">
+      <img src="${esc(u)}" alt="" class="w-full h-full object-cover">
+    </button>`).join('');
+}
+
+function pickImage(u) {
+  $('pImage').value = u;
+  updateImagePreview();
+}
+
+function clearImage() {
+  $('pImage').value = '';
+  updateImagePreview();
+}
+
+function updateImagePreview() {
+  const u = ($('pImage').value || '').trim();
+  const img = $('pImagePreview'), empty = $('pImageEmpty');
+  if (!img) return;
+  if (u) {
+    img.src = u;
+    img.classList.remove('hidden');
+    empty.classList.add('hidden');
+    img.onerror = () => { img.classList.add('hidden'); empty.classList.remove('hidden'); };
+  } else {
+    img.classList.add('hidden');
+    empty.classList.remove('hidden');
+  }
+}
+
+function compressImage(file, maxDim = 1200, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = img.naturalWidth, h = img.naturalHeight;
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#F7F1E6';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      resolve({ dataUrl, base64: dataUrl.split(',')[1], contentType: 'image/jpeg' });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image_decode_failed')); };
+    img.src = url;
+  });
+}
+
+async function uploadImage(file) {
+  if (!file) return;
+  if (!/^image\//.test(file.type)) {
+    setUploadStatus('نوع الملف غير مدعوم — استخدم JPG أو PNG أو WebP', true);
+    return;
+  }
+  if (file.size > 12 * 1024 * 1024) {
+    setUploadStatus('الصورة كبيرة جداً (الحد 12 ميجابايت قبل الضغط)', true);
+    return;
+  }
+
+  try {
+    setUploadStatus('جارٍ ضغط الصورة…', false);
+    const { base64, contentType } = await compressImage(file);
+
+    setUploadStatus('جارٍ رفع الصورة إلى السحابة…', false);
+
+    let res, raw = '';
+    try {
+      res = await fetch(`${window.YAFA_DB.url}/functions/v1/upload-image`, {
+        method: 'POST',
+        headers: window.yafaApi.headers(),
+        body: JSON.stringify({ password: PW, dataBase64: base64, contentType, filename: file.name })
+      });
+      raw = await res.text();
+    } catch (netErr) {
+      setUploadStatus('تعذر الاتصال بالسحابة (' + netErr.message + ') — تحقق من الإنترنت', true);
+      return;
+    }
+
+    let data = {};
+    try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw }; }
+
+    if (!res.ok || !data.url) {
+      const why = data.error === 'unauthorized'
+        ? 'كلمة المرور غير مقبولة — أعد تسجيل الدخول'
+        : (data.error || data.detail || data.message || `HTTP ${res.status}`);
+      setUploadStatus('فشل الرفع: ' + why, true);
+      console.error('[Yafa] upload failed', res.status, raw);
+      return;
+    }
+
+    $('pImage').value = data.url;
+    updateImagePreview();
+    setUploadStatus('✓ تم رفع الصورة — لا تنسَ حفظ المنتج', false);
+    toast('تم رفع الصورة ✓');
+  } catch (err) {
+    setUploadStatus('خطأ: ' + err.message, true);
+    console.error('[Yafa] upload error', err);
+  }
+}
+
+/* ─────────── اختبار الرفع من الإعدادات ─────────── */
+async function testUpload() {
+  const out = $('uploadTestResult');
+  out.classList.remove('hidden');
+  out.className = 'mt-2 text-[11px] font-bold text-golddark leading-relaxed';
+  out.textContent = 'جارٍ الاختبار…';
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 8;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#C9A86A';
+    ctx.fillRect(0, 0, 8, 8);
+    const dataUrl = canvas.toDataURL('image/png');
+    const res = await fetch(`${window.YAFA_DB.url}/functions/v1/upload-image`, {
+      method: 'POST',
+      headers: window.yafaApi.headers(),
+      body: JSON.stringify({
+        password: PW,
+        dataBase64: dataUrl.split(',')[1],
+        contentType: 'image/png',
+        filename: 'test.png'
+      })
+    });
+    const text = await res.text();
+    if (res.ok) {
+      out.className = 'mt-2 text-[11px] font-bold text-emerald-700 leading-relaxed break-all';
+      out.textContent = '✓ الرفع يعمل (HTTP ' + res.status + ')';
+    } else {
+      out.className = 'mt-2 text-[11px] font-bold text-red-600 leading-relaxed break-all';
+      out.textContent = '✕ HTTP ' + res.status + ' — ' + text.slice(0, 220);
+    }
+  } catch (err) {
+    out.className = 'mt-2 text-[11px] font-bold text-red-600 leading-relaxed break-all';
+    out.textContent = '✕ تعذر الاتصال: ' + err.message;
+  }
+}
+
+function wireImageInputs() {
+  const zone = $('pDropZone'), input = $('pFile');
+  if (!zone || !input) return;
+
+  // لا نستخدم input.click() إطلاقاً — الوسم <label for="pFile"> يفتح النافذة أصلياً
+  input.addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (f) uploadImage(f);
+    input.value = '';
+  });
+
+  ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => {
+    e.preventDefault(); e.stopPropagation();
+    zone.classList.add('bg-white', 'border-gold');
+  }));
+  ['dragleave', 'dragend'].forEach(ev => zone.addEventListener(ev, e => {
+    e.preventDefault();
+    zone.classList.remove('bg-white', 'border-gold');
+  }));
+
+  zone.addEventListener('dragenter', stopDefault);
+  function stopDefault(e) { e.preventDefault(); e.stopPropagation(); }
+
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); e.stopPropagation();
+    zone.classList.remove('bg-white', 'border-gold');
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    if (!/^image\//.test(f.type)) {
+      setUploadStatus('الملف ليس صورة — استخدم JPG أو PNG أو WebP', true);
+      return;
+    }
+    uploadImage(f);
+  });
+
+  // لصق رابط مباشرة
+  $('pImage').addEventListener('input', updateImagePreview);
+  // السماح بالنقر على المنطقة كاملة (بدون حقل داخلها الآن)
+  zone.addEventListener('click', e => {
+    if (e.target.closest('label')) return;
+    $('pFile').click();
+  });
+}
+
+function setUploadStatus(msg, isError) {
+  const el = $('uploadStatus');
+  if (!el) return;
+  el.classList.remove('hidden');
+  el.className = isError
+    ? 'text-[11px] font-bold text-red-600 mt-0 leading-relaxed'
+    : 'text-[11px] font-bold text-golddark mt-0 leading-relaxed';
+  el.textContent = msg;
+}
+
+/* ─────────── تعديل سريع (سعر / مخزون / إظهار) ─────────── */
+function productPayload(p) {
+  return {
+    id: p.id,
+    name_ar: p.name_ar,
+    name_en: p.name_en || '',
+    slug: p.slug || '',
+    category: p.category,
+    weight: p.weight || '250غ',
+    price: p.price,
+    old_price: p.old_price == null ? '' : p.old_price,
+    stock: p.stock,
+    badge: p.badge || '',
+    origin: p.origin || '',
+    rating: p.rating,
+    image_url: p.image_url || '',
+    notes: p.notes || '',
+    description: p.description || '',
+    is_active: !!p.is_active
+  };
+}
+
+async function quickUpdate(id, field, value) {
+  const p = PRODUCTS.find(x => String(x.id) === String(id));
+  if (!p) return;
+  if (field === 'price' || field === 'stock') {
+    const num = Number(value);
+    if (!isFinite(num) || num < 0) { toast('قيمة غير صحيحة', true); refreshAll(); return; }
+    if (Number(p[field]) === num) return;
+    p[field] = num;
+  }
+  const payload = productPayload(p);
+  try {
+    const saved = await window.yafaApi.rpc('admin_save_product', { p_password: PW, p: payload });
+    if (saved && saved.id) {
+      Object.assign(p, saved);
+      p.price = Number(p.price);
+      p.stock = Number(p.stock);
+      p.rating = Number(p.rating || 4.8);
+      p.old_price = saved.old_price == null ? null : Number(saved.old_price);
+      p.is_active = !!saved.is_active;
+      if (saved.image_url) p.image_url = saved.image_url;
+    }
+    renderProductsTable();
+    renderOverview();
+    toast(field === 'price' ? 'تم تحديث السعر ✓' : 'تم تحديث المخزون ✓');
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    toast('تعذر الحفظ: ' + err.message, true);
+    refreshAll();
+  }
+}
+
+async function quickToggleActive(id) {
+  const p = PRODUCTS.find(x => String(x.id) === String(id));
+  if (!p) return;
+  const next = !p.is_active;
+  try {
+    await window.yafaApi.rpc('admin_save_product', { p_password: PW, p: { ...productPayload(p), is_active: next } });
+    p.is_active = next;
+    renderProductsTable();
+    renderOverview();
+    toast(next ? 'المنتج معروض الآن في المتجر' : 'تم إخفاء المنتج من المتجر');
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    toast('تعذر التحديث: ' + err.message, true);
+  }
+}
+
 /* ─────────── كلمة المرور ─────────── */
 async function changePassword(e) {
   e.preventDefault();
@@ -411,6 +698,8 @@ document.addEventListener('DOMContentLoaded', () => {
   $('productForm').addEventListener('submit', saveProduct);
   $('pwForm').addEventListener('submit', changePassword);
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+  wireImageInputs();
+  renderImageLibrary();
   $('confirmYes').addEventListener('click', async () => {
     const fn = confirmAction;
     closeConfirm();

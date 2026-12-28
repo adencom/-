@@ -136,7 +136,7 @@ begin
     if v_price is null then v_price := coalesce((it->>'unit_price')::numeric, 0); end if;
     v_sub := v_sub + v_price * v_qty;
   end loop;
-  v_ship := case when v_sub >= 75 then 0 else 8 end;
+  v_ship := 8;
   v_code := 'YGC-' || upper(substr(md5(random()::text), 1, 6));
   insert into public.orders (order_code, customer_name, email, phone, address, country, notes, subtotal, shipping, total, status)
   values (v_code, coalesce(p_customer->>'name',''), coalesce(p_customer->>'email',''), p_customer->>'phone',

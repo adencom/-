@@ -37,3 +37,40 @@ window.yafaApi = {
     return res.json();
   }
 };
+
+/* ─── رابط المتجر الموثوق ──────────────────────────────────────────
+   ⚠️ رابط المعاينة (‎*.e2b.app‎) محمي بتوكن ولا يفتح على أجهزة أخرى،
+   لذا لا نشاركه أبداً.
+
+   STORE_PUBLIC_URL: ضع هنا رابط النشر الدائم بعد النشر (مثال:
+     'https://yafagolden.com/'  أو  'https://adencom.github.io/-/')
+   إن تُرك فارغاً: نستخدم الدومين الحالي فقط إذا كان домен منشوراً حقيقياً. */
+(function () {
+  var STORE_PUBLIC_URL = ''; // ← الرابط الدائم (اتركه فارغاً حتى النشر)
+
+  function host() { return location.hostname || ''; }
+
+  function isPreviewHost() {
+    return /\.e2b\.app$/i.test(host()) || /^\d+-/.test(host());
+  }
+
+  function isLocalHost() {
+    return /^(localhost|127\.|0\.0\.0\.0|\[::1\]|)$/i.test(host()) ||
+           host() === 'appassets.androidplatform.net' ||
+           location.protocol === 'file:';
+  }
+
+  function currentPathBase() {
+    return location.origin + location.pathname.replace(/[^/]*\.html$/, '');
+  }
+
+  window.yafaIsPreview = function () {
+    return isPreviewHost() || isLocalHost();
+  };
+
+  window.yafaStoreUrl = function () {
+    if (STORE_PUBLIC_URL) return STORE_PUBLIC_URL;
+    if (isPreviewHost() || isLocalHost()) return '';
+    return currentPathBase();
+  };
+})();

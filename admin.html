@@ -50,7 +50,8 @@ tailwind.config = {
      style="background-image:radial-gradient(circle at 20% 25%, rgba(201,168,106,.18) 0%, transparent 55%), radial-gradient(circle at 80% 75%, rgba(140,90,43,.16) 0%, transparent 55%)">
   <div class="relative bg-cream rounded-[28px] w-full max-w-md p-8 fade-in shadow-2xl">
     <div class="text-center mb-7">
-      <div class="w-16 h-16 rounded-full bg-ink flex items-center justify-center text-gold font-serif-ar text-3xl font-bold mx-auto border border-gold/40">ي</div>
+      <img src="assets/logo.png" alt="جولدن يافع كوفي" width="72" height="72"
+           class="w-[76px] h-[76px] rounded-full object-cover mx-auto shadow-[0_10px_24px_-10px_rgba(43,29,18,.7)]">
       <h1 class="font-black text-2xl mt-4">لوحة التحكم</h1>
       <p class="text-sm text-coffee/60 mt-1">جولدن يافع كوفي — إدارة المتجر</p>
     </div>
@@ -78,7 +79,8 @@ tailwind.config = {
     <div class="max-w-[1400px] mx-auto px-4 lg:px-6">
       <div class="flex items-center justify-between h-[70px] gap-4">
         <a href="index.html" class="flex items-center gap-3 shrink-0">
-          <div class="w-10 h-10 rounded-full bg-ink flex items-center justify-center text-gold font-serif-ar text-lg font-bold border border-gold/40">ي</div>
+          <img src="assets/logo.png" alt="جولدن يافع كوفي" width="44" height="44"
+               class="w-11 h-11 rounded-full object-cover shadow-[0_4px_12px_-6px_rgba(43,29,18,.6)]">
           <div class="leading-tight hidden sm:block">
             <p class="font-black text-[16px]">جولدن يافع <span class="gold-text">كوفي</span></p>
             <p class="text-[10px] text-coffee/60 font-bold tracking-widest">ADMIN • لوحة التحكم</p>
@@ -182,7 +184,10 @@ tailwind.config = {
           <h2 class="font-black text-2xl">المنتجات</h2>
           <p class="text-sm text-coffee/60 mt-1">إضافة، تعديل، وإخفاء منتجات المتجر</p>
         </div>
-        <button onclick="openProductForm()" class="btn-gold px-5 py-2.5 rounded-full text-sm">+ منتج جديد</button>
+        <div class="flex items-center gap-2">
+          <a href="index.html" target="_blank" class="px-4 py-2.5 rounded-full border border-gold/40 text-sm font-bold hover:bg-ink hover:text-cream transition">معاينة المتجر ↗</a>
+          <button onclick="openProductForm()" class="btn-gold px-5 py-2.5 rounded-full text-sm">+ منتج جديد</button>
+        </div>
       </div>
       <div class="bg-white rounded-[24px] border border-gold/20 overflow-hidden">
         <div class="overflow-x-auto">
@@ -229,6 +234,8 @@ tailwind.config = {
           <div class="mt-4 p-3 rounded-2xl bg-cream text-[12px] text-coffee/70 leading-relaxed">
             الحماية: مفتاح المتجر عام (publishable)، والقراءة/الكتابة تمرّ عبر دوال RPC محمية بكلمة مرور — لا يوجد مفتاح سري في هذه الصفحة.
           </div>
+          <button type="button" onclick="testUpload()" class="w-full mt-4 py-3 rounded-full border border-gold/40 font-bold text-sm hover:bg-ink hover:text-cream transition">اختبار رفع الصور ⚙︎</button>
+          <p id="uploadTestResult" class="hidden mt-2 text-[11px] font-bold leading-relaxed"></p>
           <a href="https://supabase.com/dashboard/project/axxlpehptrdxcnebljjf" target="_blank"
              class="block text-center mt-4 py-3 rounded-full border border-gold/40 font-bold text-sm hover:bg-ink hover:text-cream transition">فتح لوحة Supabase ↗</a>
         </div>
@@ -300,19 +307,30 @@ tailwind.config = {
         </div>
         <div class="sm:col-span-2">
           <label class="block text-xs font-black mb-1.5">صورة المنتج</label>
-          <input id="pImage" list="imgOptions" dir="ltr" placeholder="assets/product-roasted.jpg"
-                 class="w-full bg-white border border-gold/30 rounded-2xl px-4 py-3 text-sm">
-          <datalist id="imgOptions">
-            <option value="assets/product-nano-lot.jpg"></option>
-            <option value="assets/product-roasted.jpg"></option>
-            <option value="assets/product-green.jpg"></option>
-            <option value="assets/product-qahwa.jpg"></option>
-            <option value="assets/product-espresso.jpg"></option>
-            <option value="assets/product-gift.jpg"></option>
-            <option value="assets/product-filter.jpg"></option>
-            <option value="assets/hero-yafa.jpg"></option>
-          </datalist>
-          <p class="text-[11px] text-coffee/50 mt-1">مسار محلي أو رابط https كامل.</p>
+          <div class="flex gap-3 items-start">
+            <div class="w-24 h-24 rounded-2xl overflow-hidden border border-gold/30 bg-white shrink-0 flex items-center justify-center">
+              <img id="pImagePreview" alt="" class="w-full h-full object-cover hidden">
+              <span id="pImageEmpty" class="text-[10px] text-coffee/40 text-center px-2">لا صورة</span>
+            </div>
+            <div class="flex-1 min-w-0 space-y-2">
+              <div id="pDropZone" class="border-2 border-dashed border-gold/40 rounded-2xl px-4 py-3 text-center hover:bg-white transition">
+                <p class="text-[13px] font-bold">اسحب صورة هنا… أو</p>
+                <label for="pFile" class="inline-flex items-center gap-2 mt-2 px-4 py-2 rounded-full bg-ink text-cream text-xs font-black cursor-pointer hover:bg-coffee transition active:scale-[.98]">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></svg>
+                  اختر صورة من الجهاز
+                </label>
+                <p class="text-[11px] text-coffee/50 mt-2">JPG / PNG / WebP — تُضغط تلقائياً قبل الرفع</p>
+              </div>
+              <input id="pFile" type="file" accept="image/png,image/jpeg,image/webp,image/*" class="hidden">
+              <div class="flex items-center gap-2">
+                <input id="pImage" dir="ltr" placeholder="أو رابط الصورة…"
+                       class="flex-1 min-w-0 bg-white border border-gold/30 rounded-2xl px-3 py-2.5 text-xs">
+                <button type="button" onclick="clearImage()" class="px-3 py-2.5 rounded-2xl border border-gold/30 text-xs font-bold hover:bg-white transition">مسح</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5" id="imageLibrary"></div>
+              <p id="uploadStatus" class="hidden text-[11px] font-bold text-golddark"></p>
+            </div>
+          </div>
         </div>
         <div class="sm:col-span-2">
           <label class="block text-xs font-black mb-1.5">نكهات / وصف مختصر</label>
@@ -351,7 +369,7 @@ tailwind.config = {
 
 <div id="toastWrap" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
 
-<script src="store-config.js"></script>
-<script src="admin.js"></script>
+<script src="store-config.js?v=5"></script>
+<script src="admin.js?v=5"></script>
 </body>
 </html>

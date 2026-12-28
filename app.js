@@ -129,7 +129,7 @@ function removeFromCart(key){ cart = cart.filter(c=>c.key!==key); saveCart(); up
 
 function totals(){
   const sub = cart.reduce((s,c)=>s+c.price*c.qty,0);
-  const ship = sub===0?0:(sub>=75?0:8);
+  const ship = sub===0?0:8;
   return { sub, ship, total: sub+ship };
 }
 
@@ -167,9 +167,8 @@ function renderCart(){
   }
   const t = totals();
   $('subtotal').textContent = fmt(t.sub);
-  $('shipping').textContent = t.sub===0?'—':(t.ship===0?'مجاني 🎉':fmt(t.ship));
+  $('shipping').textContent = t.sub===0?'—':fmt(t.ship);
   $('total').textContent = fmt(t.total);
-  $('freeShipMsg').textContent = t.sub>0 && t.sub<75 ? `أضف ${fmt(75-t.sub)} للحصول على شحن مجاني` : (t.sub>=75?'رائع! حصلت على شحن مجاني':'الشحن المجاني للطلبات فوق $75');
 }
 
 function openCart(){ $('cartOverlay').classList.remove('hidden'); $('cartDrawer').classList.remove('-translate-x-full'); document.body.style.overflow='hidden'; }
@@ -216,7 +215,7 @@ function openCheckout(){
   if(cart.length===0){ toast('السلة فارغة'); return; }
   closeCart();
   const t = totals();
-  $('coSubtotal').textContent = fmt(t.sub); $('coShipping').textContent = t.ship===0?'مجاني':fmt(t.ship); $('coTotal').textContent = fmt(t.total);
+  $('coSubtotal').textContent = fmt(t.sub); $('coShipping').textContent = fmt(t.ship); $('coTotal').textContent = fmt(t.total);
   $('checkoutModal').classList.remove('hidden'); $('checkoutModal').classList.add('flex'); document.body.style.overflow='hidden';
 }
 function closeCheckout(){ $('checkoutModal').classList.add('hidden'); $('checkoutModal').classList.remove('flex'); document.body.style.overflow=''; }
@@ -257,22 +256,102 @@ function subscribe(e){
   $('newsletterEmail').value='';
 }
 
-async function shareStore(){
-  const url = (document.querySelector('link[rel="canonical"]')||{}).href || (location.origin + location.pathname.replace(/admin\.html$/,''));
-  const data = {
-    title: 'جولدن يافع كوفي — القهوة المختصة اليمنية',
-    text: 'قهوة يمنية مختصة من مدرجات يافع… من البذرة إلى الكوب ☕',
-    url
+const SHARE_TITLE = 'جولدن يافع كوفي — القهوة المختصة اليمنية';
+const SHARE_TEXT  = 'قهوة يمنية مختصة من مدرجات يافع… من البذرة إلى الكوب ☕';
+
+function storeShareUrl(){
+  // لا نشارك أبداً رابط معاينة محمي (‎*.e2b.app‎) لأنه يرجع 403 للأجهزة الأخرى
+  if (window.yafaStoreUrl) return window.yafaStoreUrl();
+  const canon = document.querySelector('link[rel="canonical"]');
+  if (canon && canon.href) return canon.href;
+  return location.origin + '/';
+}
+
+function shareStore(){
+  const url = storeShareUrl();
+  const input = $('shareLink');
+  const warn = $('shareWarn');
+  const quick = $('shareQuick');
+
+  input.value = url || 'لم يُنشر المتجر بعد';
+  const hasUrl = !!url;
+  if (warn) warn.classList.toggle('hidden', hasUrl);
+  if (quick) quick.classList.toggle('opacity-40', !hasUrl);
+  if ($('copyShareBtn')) $('copyShareBtn').disabled = !hasUrl;
+  if ($('shNative')) $('shNative').style.display = (navigator.share && hasUrl) ? '' : 'none';
+
+  const enc = encodeURIComponent;
+  const text = SHARE_TEXT + '\n' + url;
+  if (!hasUrl) {
+    ['shWa','shTg','shX','shFb','shMail'].forEach(id => { const el = $(id); if (el) el.removeAttribute('href'); });
+  } else {
+  if ($('shWa')) $('shWa').href = 'https://wa.me/?text=' + enc(text);
+  if ($('shTg')) $('shTg').href = 'https://t.me/share/url?url=' + enc(url) + '&text=' + enc(SHARE_TEXT);
+  if ($('shX'))  $('shX').href  = 'https://twitter.com/intent/tweet?url=' + enc(url) + '&text=' + enc(SHARE_TEXT);
+  if ($('shFb')) $('shFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + enc(url);
+  if ($('shMail')) $('shMail').href = 'mailto:?subject=' + enc(SHARE_TITLE) + '&body=' + enc(text);
+  }
+  $('shareHint').classList.add('hidden');
+  $('shareModal').classList.remove('hidden');
+  $('shareModal').classList.add('flex');
+  document.body.style.overflow = 'hidden';
+
+  // تحديد الرابط تلقائياً ليسهل النسخ اليدوي إن مُنع الوصول للحافظة
+  setTimeout(() => { try { input.focus(); input.setSelectionRange(0, input.value.length); } catch(e){} }, 120);
+}
+
+function closeShare(){
+  $('shareModal').classList.add('hidden');
+  $('shareModal').classList.remove('flex');
+  document.body.style.overflow = '';
+}
+
+function copyShareLink(){
+  const input = $('shareLink');
+  const url = input.value;
+  if (!url || !storeShareUrl()) {
+    toast('لا يوجد رابط دائم بعد — انشر المتجر أولاً', true);
+    return;
+  }
+  const done = () => {
+    const hint = $('shareHint');
+    hint.textContent = '✓ تم نسخ الرابط';
+    hint.className = 'text-[11px] mt-2 font-bold text-emerald-700';
+    hint.classList.remove('hidden');
+    const btn = $('copyShareBtn');
+    const old = btn.textContent; btn.textContent = '✓ تم';
+    setTimeout(() => { btn.textContent = old; }, 1600);
+    toast('تم نسخ رابط المتجر ✓');
   };
-  if (navigator.share) {
-    try { await navigator.share(data); return; }
-    catch (err) { if (err && err.name === 'AbortError') return; }
+  const manual = () => {
+    input.focus();
+    input.select();
+    try { document.execCommand('copy'); done(); return; } catch (e) {}
+    const hint = $('shareHint');
+    hint.textContent = 'الرابط محدد — اضغط Ctrl+C (أو ⌘+C) للنسخ';
+    hint.className = 'text-[11px] mt-2 font-bold text-golddark';
+    hint.classList.remove('hidden');
+  };
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(url).then(done).catch(manual);
+  } else {
+    manual();
+  }
+}
+
+async function nativeShare(){
+  const url = storeShareUrl();
+  if (!url) { toast('لا يوجد رابط دائم بعد — انشر المتجر أولاً', true); return; }
+  if (!navigator.share) {
+    copyShareLink();
+    return;
   }
   try {
-    await navigator.clipboard.writeText(url);
-    toast('تم نسخ رابط المتجر ✓ شاركه مع من تحب');
+    await navigator.share({ title: SHARE_TITLE, text: SHARE_TEXT, url });
   } catch (err) {
-    window.prompt('انسخ رابط المتجر:', url);
+    if (err && err.name === 'AbortError') return;
+    copyShareLink();
   }
 }
 
