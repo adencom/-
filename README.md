@@ -74,6 +74,40 @@ https://8000-ibwm3iurs0koklqq4v1qc.e2b.app
 بعد النشر: بدّل روابط `og:*` إلى الدومين الجديد، وأضف `CNAME` إذا استخدمت دوميناً مخصصاً، وأعد فحص البطاقة عبر
 `https://developers.facebook.com/tools/debug/` (زر «Scrape Again»).
 
+## حماية المشروع على GitHub
+
+> صلاحيات الاتصال الحالية من Arena تسمح بالكود فقط (git/PR) وليس إعدادات المستودع،
+> لذا يجب تنفيذ الخطتين التاليتين من لوحة GitHub (مرة واحدة، دقيقتان).
+
+### أ) جعل المستودع خاصاً (Private)
+1. افتح `https://github.com/adencom/-/settings`
+2. انزل إلى **Danger Zone** ← **Change repository visibility** ← **Change to private**
+3. اكتب اسم المستودع `-` للتأكيد ← **I understand, change repository visibility**
+
+⚠️ تنبيهات قبل التحويل:
+- **GitHub Pages** على الحساب المجاني يتوقف مع المستودع الخاص (يحتاج Pro) — بديلك: Netlify/Vercel.
+- روابط الإصدارات العامة (APK) تتوقف عن العمل للزوار غير المسجلين، لكن زر التحميل في المتجر
+  يستخدم المسار المحلي `download/yafa-golden-coffee.apk` فيظل يعمل على أي استضافة.
+
+### ب) حماية فرع `main`
+1. افتح `https://github.com/adencom/-/settings/branches`
+2. **Add branch protection rule** ← Branch name pattern: `main`
+3. فعّل:
+   - ✅ **Require a pull request before merging** (Approvals: 1)
+   - ✅ **Dismiss stale pull request approvals when new commits are pushed**
+   - ✅ **Require review from Code Owners** (الملف `.github/CODEOWNERS` جاهز)
+   - ✅ **Require conversation resolution before merging**
+   - ✅ **Do not allow bypassing the above settings**
+   - ✅ **Restrict deletions** و **Block force pushes**
+4. **Create**
+
+بعد التفعيل: لا يمكن الدفع مباشرة إلى `main`، ولا حذف الفرع، ولا إعادة كتابة التاريخ — كل تعديل يمرّ بطلب سحب ومراجعة.
+
+### ج) إضافات جاهزة في المشروع
+- `.github/CODEOWNERS` — يحدد `@adencom` كمالك للمراجعة
+- `SECURITY.md` — سياسة الإبلاغ عن الثغرات + تأكيد عدم وجود أسرار في الكود
+- الحماية الفعلية للبيانات موجودة أصلاً: RLS + دوال RPC بكلمة مرور مشفّرة
+
 ## تطبيق أندرويد (APK)
 
 زر **تحميل تطبيق أندرويد (APK)** في الهيدر والقائمة والتذييل ينزّل ملف التطبيق مباشرة.
