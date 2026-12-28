@@ -17,7 +17,8 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId "com.yafagolden.store"
+        // معرّف جديد لتفادي أي تعارض مع نسخ سابقة عالقة على الجهاز
+        applicationId "com.yafagolden.coffee"
         minSdk 21
         targetSdk 35
         versionCode buildNumber
