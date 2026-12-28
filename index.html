@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>جولدن يافع كوفي | متجر القهوة المختصة اليمنية</title>
 <meta name="description" content="متجر جولدن يافع كوفي - قهوة يمنية مختصة من يافع، من البذرة إلى الكوب. نانو لوت، محمص، بن أخضر.">
+<meta name="theme-color" content="#0F0D0A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="يافع كوفي">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700;800;900&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -427,7 +436,7 @@ tailwind.config = {
     </div>
     <div class="pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-cream/50">
       <p>© 2026 جولدن يافع كوفي — يافع جولدن كوفي للتجارة والتصدير. سجل تجاري 16605.</p>
-      <div class="flex items-center gap-4"><a href="admin.html" class="hover:text-gold transition">لوحة التحكم</a><p>صُنع بحب في يافع، اليمن 🇾🇪</p></div>
+      <div class="flex items-center gap-4 flex-wrap justify-center"><button onclick="window.yafaInstall && window.yafaInstall()" class="hover:text-gold transition font-bold">📱 تثبيت التطبيق</button><span class="w-px h-3 bg-white/20"></span><a href="admin.html" class="hover:text-gold transition">لوحة التحكم</a><p>صُنع بحب في يافع، اليمن 🇾🇪</p></div>
     </div>
   </div>
 </footer>
@@ -506,5 +515,6 @@ tailwind.config = {
 
 <script src="store-config.js"></script>
 <script src="app.js"></script>
+<script src="pwa.js"></script>
 </body>
 </html>
