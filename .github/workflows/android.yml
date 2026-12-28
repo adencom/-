@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   apk:
@@ -88,6 +89,17 @@ jobs:
             git commit -m "chore(apk): تحديث ملف التطبيق"
             git push origin HEAD:refs/heads/${{ github.ref_name }}
           fi
+
+      - name: إعادة نشر الموقع (حتى يتحدث ملف APK على الرابط المباشر)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -s -o /dev/null -w "%{http_code}\n" -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/pages.yml/dispatches" \
+            -d '{"ref":"${{ github.ref_name }}"}'
 
       - name: نشر الإصدار (رابط تحميل دائم)
         uses: softprops/action-gh-release@v2
