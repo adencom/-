@@ -1,0 +1,427 @@
+// لوحة تحكم جولدن يافع كوفي
+const $ = id => document.getElementById(id);
+const fmt = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtInt = n => Number(n || 0).toLocaleString('en-US');
+
+let PW = sessionStorage.getItem('yafa_admin_pw') || '';
+let PRODUCTS = [];
+let ORDERS = [];
+let confirmAction = null;
+
+const STATUS = {
+  pending:   { label: 'بانتظار التأكيد', cls: 'bg-amber-100 text-amber-800 border-amber-200', ico: '⏳' },
+  confirmed: { label: 'مؤكد',            cls: 'bg-blue-100 text-blue-800 border-blue-200',    ico: '✓' },
+  shipped:   { label: 'تم الشحن',        cls: 'bg-indigo-100 text-indigo-800 border-indigo-200', ico: '🚚' },
+  delivered: { label: 'تم التسليم',      cls: 'bg-emerald-100 text-emerald-800 border-emerald-200', ico: '📦' },
+  cancelled: { label: 'ملغى',            cls: 'bg-red-100 text-red-700 border-red-200',       ico: '✕' }
+};
+const CAT = { nano: 'نانو لوت', roasted: 'محمص', green: 'بن أخضر', qahwa: 'قهوة عربية', gift: 'هدايا' };
+
+/* ─────────── مصادقة ─────────── */
+async function login(e) {
+  e && e.preventDefault();
+  const pw = $('pwInput').value;
+  const btn = $('loginBtn');
+  const errBox = $('loginError');
+  errBox.classList.add('hidden');
+  btn.disabled = true; btn.textContent = 'جارٍ التحقق…';
+  try {
+    const ok = await window.yafaApi.rpc('admin_check', { p_password: pw });
+    if (ok === true) {
+      PW = pw;
+      sessionStorage.setItem('yafa_admin_pw', pw);
+      enterApp();
+    } else {
+      showLoginError('كلمة المرور غير صحيحة');
+    }
+  } catch (err) {
+    showLoginError(err.status === 404
+      ? 'دوال الإدارة غير مهيّأة في قاعدة البيانات'
+      : 'تعذر الاتصال بقاعدة البيانات: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'دخول';
+  }
+}
+
+function showLoginError(msg) {
+  const box = $('loginError');
+  box.textContent = msg;
+  box.classList.remove('hidden');
+  $('pwInput').select();
+}
+
+function enterApp() {
+  $('loginScreen').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('overviewDate').textContent = new Date().toLocaleDateString('ar-EG', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+  refreshAll();
+}
+
+function logout() {
+  PW = '';
+  sessionStorage.removeItem('yafa_admin_pw');
+  $('app').classList.add('hidden');
+  $('loginScreen').classList.remove('hidden');
+  $('pwInput').value = '';
+}
+
+function handleAuthError(err) {
+  if (String(err.message).includes('unauthorized')) {
+    toast('انتهت الجلسة — أدخل كلمة المرور من جديد', true);
+    logout();
+    return true;
+  }
+  return false;
+}
+
+/* ─────────── تحميل البيانات ─────────── */
+async function refreshAll() {
+  if (!PW) return;
+  try {
+    const [products, orders] = await Promise.all([
+      window.yafaApi.rpc('admin_products', { p_password: PW }),
+      window.yafaApi.rpc('admin_orders', { p_password: PW })
+    ]);
+    PRODUCTS = Array.isArray(products) ? products : [];
+    ORDERS = Array.isArray(orders) ? orders : [];
+    renderOverview();
+    renderOrders();
+    renderProductsTable();
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    toast('تعذر تحميل البيانات: ' + err.message, true);
+  }
+}
+
+/* ─────────── نظرة عامة ─────────── */
+function renderOverview() {
+  const valid = ORDERS.filter(o => o.status !== 'cancelled');
+  const revenue = valid.reduce((s, o) => s + Number(o.total || 0), 0);
+  const pending = ORDERS.filter(o => o.status === 'pending').length;
+  const active = PRODUCTS.filter(p => p.is_active);
+  const low = active.filter(p => Number(p.stock) <= 15).length;
+
+  $('statRevenue').textContent = fmt(revenue);
+  $('statOrders').textContent = fmtInt(ORDERS.length);
+  $('statPending').textContent = fmtInt(pending);
+  $('statProducts').textContent = fmtInt(active.length);
+  $('statLow').textContent = fmtInt(low);
+  $('statAov').textContent = valid.length ? fmt(revenue / valid.length) : '$0';
+
+  $('recentOrders').innerHTML = ORDERS.slice(0, 5).map(o => {
+    const s = STATUS[o.status] || STATUS.pending;
+    return `
+    <div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-gold/15 hover:bg-cream/70 transition">
+      <div class="min-w-0">
+        <p class="font-black text-sm truncate">${esc(o.customer_name || 'بدون اسم')}</p>
+        <p class="text-[11px] text-coffee/50 font-bold" dir="ltr" style="text-align:right">${o.order_code}</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="text-[11px] font-black px-2.5 py-1 rounded-full border ${s.cls}">${s.ico} ${s.label}</span>
+        <span class="font-black text-sm">${fmt(o.total)}</span>
+      </div>
+    </div>`;
+  }).join('') || `<p class="text-sm text-coffee/50 py-6 text-center">لا توجد طلبات بعد</p>`;
+
+  const sold = {};
+  ORDERS.forEach(o => (o.items || []).forEach(i => {
+    const key = i.product_name;
+    sold[key] = sold[key] || { qty: 0, total: 0 };
+    sold[key].qty += Number(i.qty || 0);
+    sold[key].total += Number(i.qty || 0) * Number(i.unit_price || 0);
+  }));
+  const top = Object.entries(sold).sort((a, b) => b[1].qty - a[1].qty).slice(0, 5);
+  const maxQty = top.length ? top[0][1].qty : 1;
+  $('topProducts').innerHTML = top.length ? top.map(([name, v]) => `
+    <div>
+      <div class="flex items-center justify-between text-sm mb-1">
+        <span class="font-bold truncate pl-2">${esc(name)}</span>
+        <span class="font-black text-golddark shrink-0">${v.qty}</span>
+      </div>
+      <div class="h-2 rounded-full bg-sand overflow-hidden">
+        <div class="h-full gold-grad" style="width:${Math.max(8, (v.qty / maxQty) * 100)}%"></div>
+      </div>
+    </div>`).join('') : `<p class="text-sm text-coffee/50 py-6 text-center">لا مبيعات بعد</p>`;
+}
+
+/* ─────────── الطلبات ─────────── */
+function renderOrders() {
+  const q = ($('orderSearch')?.value || '').trim().toLowerCase();
+  const f = $('orderFilter')?.value || 'all';
+  const list = ORDERS.filter(o => {
+    const okStatus = f === 'all' || o.status === f;
+    const okQuery = !q || (o.customer_name || '').toLowerCase().includes(q)
+      || (o.order_code || '').toLowerCase().includes(q)
+      || (o.phone || '').includes(q) || (o.email || '').toLowerCase().includes(q);
+    return okStatus && okQuery;
+  });
+
+  $('ordersList').innerHTML = list.map(o => {
+    const s = STATUS[o.status] || STATUS.pending;
+    const date = new Date(o.created_at).toLocaleString('ar-EG', {
+      day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+    return `
+    <details class="bg-white rounded-[24px] border border-gold/20 overflow-hidden group">
+      <summary class="cursor-pointer list-none p-4 flex flex-wrap items-center gap-3 justify-between hover:bg-cream/50 transition">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-2xl bg-sand flex items-center justify-center font-black text-golddark shrink-0">${(o.customer_name || '؟').charAt(0)}</div>
+          <div class="min-w-0">
+            <p class="font-black text-[15px] truncate">${esc(o.customer_name || 'بدون اسم')}</p>
+            <p class="text-[11px] text-coffee/50 font-bold" dir="ltr" style="text-align:right">${o.order_code}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[11px] text-coffee/50 font-bold hidden md:block">${date}</span>
+          <span class="text-[11px] font-black px-2.5 py-1 rounded-full border ${s.cls}">${s.ico} ${s.label}</span>
+          <span class="font-black">${fmt(o.total)}</span>
+          <span class="text-coffee/40 group-open:rotate-180 transition">▾</span>
+        </div>
+      </summary>
+      <div class="px-4 pb-4 pt-1 border-t border-dashed border-gold/20">
+        <div class="grid md:grid-cols-2 gap-4 mt-3">
+          <div class="text-sm space-y-1.5">
+            <p class="font-black text-xs text-coffee/50 mb-1">بيانات العميل</p>
+            <p>📧 <a href="mailto:${esc(o.email)}" class="hover:text-golddark" dir="ltr">${esc(o.email)}</a></p>
+            <p>📱 <a href="tel:${esc(o.phone || '')}" class="hover:text-golddark" dir="ltr">${esc(o.phone || '—')}</a></p>
+            <p>📍 ${esc(o.address || '—')}${o.country ? ' — ' + esc(o.country) : ''}</p>
+            ${o.notes ? `<p class="text-coffee/60">📝 ${esc(o.notes)}</p>` : ''}
+          </div>
+          <div>
+            <p class="font-black text-xs text-coffee/50 mb-1.5">المنتجات (${(o.items || []).length})</p>
+            <div class="space-y-1.5">
+              ${(o.items || []).map(i => `
+                <div class="flex items-center justify-between gap-2 text-sm bg-cream/70 rounded-xl px-3 py-2">
+                  <span class="truncate">${esc(i.product_name)} <span class="text-coffee/50 text-[11px]">×${i.qty} · ${esc(i.grind || '')}</span></span>
+                  <span class="font-black shrink-0">${fmt(Number(i.unit_price) * Number(i.qty))}</span>
+                </div>`).join('') || '<p class="text-sm text-coffee/50">—</p>'}
+            </div>
+            <div class="flex justify-between text-xs mt-2 pt-2 border-t border-dashed border-gold/30">
+              <span>الشحن</span><span class="font-bold">${Number(o.shipping) === 0 ? 'مجاني' : fmt(o.shipping)}</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 mt-4 flex-wrap">
+          <span class="text-xs font-black text-coffee/50">تغيير الحالة:</span>
+          ${Object.entries(STATUS).map(([k, v]) => `
+            <button onclick="setStatus('${o.id}','${k}')"
+              class="text-[11px] font-black px-3 py-1.5 rounded-full border transition ${o.status === k ? 'border-ink bg-ink text-cream' : 'border-gold/30 hover:bg-ink hover:text-cream'}">${v.label}</button>
+          `).join('')}
+        </div>
+      </div>
+    </details>`;
+  }).join('') || `<div class="bg-white rounded-[24px] border border-gold/20 p-12 text-center">
+      <p class="text-4xl mb-3">📭</p>
+      <p class="font-black">لا توجد طلبات مطابقة</p>
+      <p class="text-sm text-coffee/50 mt-1">ستظهر الطلبات الجديدة هنا فور وصولها.</p>
+    </div>`;
+}
+
+async function setStatus(id, status) {
+  try {
+    await window.yafaApi.rpc('admin_update_order_status', { p_password: PW, p_order_id: id, p_status: status });
+    const o = ORDERS.find(x => x.id === id);
+    if (o) o.status = status;
+    renderOverview(); renderOrders();
+    toast('تم تحديث حالة الطلب إلى: ' + STATUS[status].label);
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    toast('تعذر التحديث: ' + err.message, true);
+  }
+}
+
+/* ─────────── المنتجات ─────────── */
+function renderProductsTable() {
+  $('productsBody').innerHTML = PRODUCTS.map(p => `
+    <tr class="border-t border-gold/10 hover:bg-cream/40 transition">
+      <td class="px-4 py-3">
+        <div class="flex items-center gap-3">
+          <img src="${esc(p.image_url || 'assets/product-roasted.jpg')}" alt="" class="w-12 h-12 rounded-xl object-cover border border-gold/20 shrink-0">
+          <div class="min-w-0">
+            <p class="font-black text-sm truncate max-w-[210px]">${esc(p.name_ar)}</p>
+            <p class="text-[11px] text-coffee/50 font-bold truncate max-w-[210px]" dir="ltr" style="text-align:right">${esc(p.name_en || p.slug)}</p>
+          </div>
+        </div>
+      </td>
+      <td class="px-3 py-3"><span class="text-[11px] font-black px-2.5 py-1 rounded-full bg-sand">${CAT[p.category] || p.category}</span></td>
+      <td class="px-3 py-3 whitespace-nowrap">
+        <span class="font-black">${fmt(p.price)}</span>
+        ${p.old_price ? `<span class="text-[11px] text-coffee/40 line-through block">${fmt(p.old_price)}</span>` : ''}
+      </td>
+      <td class="px-3 py-3">
+        <span class="font-black ${Number(p.stock) <= 15 ? 'text-red-600' : 'text-emerald-700'}">${fmtInt(p.stock)}</span>
+        <span class="text-[11px] text-coffee/50 block">${esc(p.weight || '')}</span>
+      </td>
+      <td class="px-3 py-3">
+        ${p.is_active
+          ? '<span class="text-[11px] font-black px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">معروض</span>'
+          : '<span class="text-[11px] font-black px-2.5 py-1 rounded-full bg-gray-200 text-gray-600">مخفي</span>'}
+      </td>
+      <td class="px-4 py-3 text-left whitespace-nowrap">
+        <button onclick='openProductForm(${JSON.stringify(p.id)})' class="text-xs font-black px-3 py-1.5 rounded-full border border-gold/40 hover:bg-ink hover:text-cream transition">تعديل</button>
+        <button onclick="askDelete('${p.id}', '${escapeAttr(p.name_ar)}')" class="text-xs font-black px-3 py-1.5 rounded-full border border-red-200 text-red-600 hover:bg-red-600 hover:text-white transition">حذف</button>
+      </td>
+    </tr>`).join('') || `<tr><td colspan="6" class="text-center py-12 text-sm text-coffee/50">لا منتجات — أضف أول منتج</td></tr>`;
+}
+
+function openProductForm(id) {
+  const form = $('productForm');
+  form.reset();
+  $('pId').value = '';
+  $('pActive').checked = true;
+  $('pWeight').value = '250غ';
+  $('pRating').value = '4.8';
+  $('pStock').value = '20';
+
+  if (id) {
+    const p = PRODUCTS.find(x => String(x.id) === String(id));
+    if (!p) return;
+    $('productFormTitle').textContent = 'تعديل المنتج';
+    $('pId').value = p.id;
+    $('pNameAr').value = p.name_ar || '';
+    $('pNameEn').value = p.name_en || '';
+    $('pSlug').value = p.slug || '';
+    $('pCategory').value = p.category || 'roasted';
+    $('pWeight').value = p.weight || '250غ';
+    $('pPrice').value = p.price ?? '';
+    $('pOldPrice').value = p.old_price ?? '';
+    $('pStock').value = p.stock ?? 0;
+    $('pBadge').value = p.badge || '';
+    $('pOrigin').value = p.origin || '';
+    $('pRating').value = p.rating ?? 4.8;
+    $('pImage').value = p.image_url || '';
+    $('pNotes').value = p.notes || '';
+    $('pDesc').value = p.description || '';
+    $('pActive').checked = !!p.is_active;
+  } else {
+    $('productFormTitle').textContent = 'منتج جديد';
+  }
+  $('productModal').classList.remove('hidden');
+  $('productModal').classList.add('flex');
+  setTimeout(() => $('pNameAr').focus(), 60);
+}
+
+function closeProductForm() {
+  $('productModal').classList.add('hidden');
+  $('productModal').classList.remove('flex');
+}
+
+async function saveProduct(e) {
+  e.preventDefault();
+  const btn = $('productSaveBtn');
+  btn.disabled = true; btn.textContent = 'جارٍ الحفظ…';
+  const payload = {
+    id: $('pId').value || null,
+    name_ar: $('pNameAr').value.trim(),
+    name_en: $('pNameEn').value.trim(),
+    slug: $('pSlug').value.trim(),
+    category: $('pCategory').value,
+    weight: $('pWeight').value.trim() || '250غ',
+    price: $('pPrice').value,
+    old_price: $('pOldPrice').value,
+    stock: $('pStock').value,
+    badge: $('pBadge').value.trim(),
+    origin: $('pOrigin').value.trim(),
+    rating: $('pRating').value,
+    image_url: $('pImage').value.trim(),
+    notes: $('pNotes').value.trim(),
+    description: $('pDesc').value.trim(),
+    is_active: $('pActive').checked
+  };
+  try {
+    await window.yafaApi.rpc('admin_save_product', { p_password: PW, p: payload });
+    closeProductForm();
+    await refreshAll();
+    toast(payload.id ? 'تم تحديث المنتج ✓' : 'تمت إضافة المنتج ✓');
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    toast('تعذر الحفظ: ' + err.message, true);
+  } finally {
+    btn.disabled = false; btn.textContent = 'حفظ المنتج';
+  }
+}
+
+function askDelete(id, name) {
+  confirmAction = async () => {
+    await window.yafaApi.rpc('admin_delete_product', { p_password: PW, p_id: Number(id) });
+    await refreshAll();
+    toast('تم حذف المنتج');
+  };
+  $('confirmText').textContent = 'سيتم حذف «' + name + '» نهائياً. إذا كان المنتج مرتبطاً بطلبات سابقة فسيُخفى بدلاً من الحذف.';
+  $('confirmModal').classList.remove('hidden');
+  $('confirmModal').classList.add('flex');
+}
+
+function closeConfirm() {
+  confirmAction = null;
+  $('confirmModal').classList.add('hidden');
+  $('confirmModal').classList.remove('flex');
+}
+
+/* ─────────── كلمة المرور ─────────── */
+async function changePassword(e) {
+  e.preventDefault();
+  const oldPw = $('pwOld').value;
+  const a = $('pwNew').value, b = $('pwNew2').value;
+  if (a !== b) { toast('كلمتا المرور غير متطابقتين', true); return; }
+  try {
+    await window.yafaApi.rpc('admin_set_password', { p_old: oldPw, p_new: a });
+    PW = a;
+    sessionStorage.setItem('yafa_admin_pw', a);
+    $('pwForm').reset();
+    toast('تم تغيير كلمة المرور ✓');
+  } catch (err) {
+    if (String(err.message).includes('unauthorized')) { toast('كلمة المرور الحالية غير صحيحة', true); return; }
+    if (String(err.message).includes('weak_password')) { toast('كلمة المرور الجديدة قصيرة جداً', true); return; }
+    toast('تعذر التغيير: ' + err.message, true);
+  }
+}
+
+/* ─────────── أدوات ─────────── */
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  ['overview', 'orders', 'products', 'settings'].forEach(n => {
+    $('tab-' + n).classList.toggle('hidden', n !== name);
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toast(msg, isError) {
+  const el = document.createElement('div');
+  el.className = 'toast px-5 py-3.5 rounded-2xl shadow-2xl text-sm font-bold max-w-xs ' +
+    (isError ? 'bg-red-600 text-white' : 'bg-ink text-cream');
+  el.textContent = msg;
+  $('toastWrap').appendChild(el);
+  setTimeout(() => {
+    el.style.transition = 'opacity .3s'; el.style.opacity = '0';
+    setTimeout(() => el.remove(), 300);
+  }, 3000);
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function escapeAttr(s) { return String(s ?? '').replace(/'/g, '\\u0027').replace(/"/g, '&quot;'); }
+
+/* ─────────── تهيئة ─────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  $('loginForm').addEventListener('submit', login);
+  $('productForm').addEventListener('submit', saveProduct);
+  $('pwForm').addEventListener('submit', changePassword);
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+  $('confirmYes').addEventListener('click', async () => {
+    const fn = confirmAction;
+    closeConfirm();
+    if (fn) { try { await fn(); } catch (err) { if (!handleAuthError(err)) toast('تعذر التنفيذ: ' + err.message, true); } }
+  });
+
+  if (PW) {
+    window.yafaApi.rpc('admin_check', { p_password: PW })
+      .then(ok => ok === true ? enterApp() : logout())
+      .catch(() => { $('pwInput').focus(); });
+  } else {
+    setTimeout(() => $('pwInput').focus(), 300);
+  }
+});
