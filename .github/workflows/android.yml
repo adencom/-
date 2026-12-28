@@ -60,6 +60,12 @@ jobs:
           cp dist/yafa-golden-coffee.apk "dist/yafa-golden-coffee-$V.apk"
           cp dist/yafa-golden-coffee.aab "dist/yafa-golden-coffee-$V.aab"
 
+          SHA=$(sha256sum dist/yafa-golden-coffee.apk | cut -d' ' -f1)
+          SIZE=$(stat -c%s dist/yafa-golden-coffee.apk)
+          mkdir -p download
+          printf '{"version":"%s","size":%s,"sha256":"%s","updated":"%s"}\n' "$V" "$SIZE" "$SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > download/apk-info.json
+          cat download/apk-info.json
+
       - name: رفع الملفات كأثر (Artifact)
         uses: actions/upload-artifact@v4
         with:
@@ -75,7 +81,7 @@ jobs:
           git config user.email "bot@users.noreply.github.com"
           mkdir -p download
           cp dist/yafa-golden-coffee.apk download/yafa-golden-coffee.apk
-          git add download/yafa-golden-coffee.apk .ci/sign.txt .ci/badging.txt
+          git add download/yafa-golden-coffee.apk download/apk-info.json .ci/sign.txt .ci/badging.txt
           if git diff --cached --quiet; then
             echo "لا يوجد تغيير في ملف APK"
           else

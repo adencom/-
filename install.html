@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تثبيت تطبيق أندرويد — جولدن يافع كوفي</title>
+<meta name="description" content="دليل تثبيت تطبيق أندرويد لمتجر جولدن يافع كوفي على أجهزة أندرويد، وحل مشكلة «التطبيق ليس مثبتًا».">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css?v=2">
+</head>
+<body class="bg-cream text-coal">
+
+<header class="bg-ink text-cream">
+  <div class="max-w-3xl mx-auto px-4 h-[68px] flex items-center justify-between gap-3">
+    <a href="index.html" class="flex items-center gap-3">
+      <img src="icons/icon-192.png" alt="جولدن يافع كوفي" class="w-11 h-11 rounded-xl">
+      <span class="font-serif-ar text-lg font-bold text-gold">جولدن يافع كوفي</span>
+    </a>
+    <a href="index.html" class="text-[13px] font-bold px-4 py-2 rounded-full border border-gold/50 hover:bg-gold hover:text-ink transition">المتجر</a>
+  </div>
+</header>
+
+<main class="max-w-3xl mx-auto px-4 py-8">
+
+  <div class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-sand text-center mb-6">
+    <div class="w-16 h-16 mx-auto mb-4 rounded-2xl gold-grad flex items-center justify-center text-3xl">⬇️</div>
+    <h1 class="font-serif-ar text-2xl md:text-3xl font-bold mb-2">تطبيق أندرويد</h1>
+    <p class="text-coal/60 text-sm mb-6">النسخة <b id="apkVersion">1.0.24</b> · الحجم <b id="apkSize">447 كيلوبايت</b> · أندرويد 5.0 وأحدث</p>
+
+    <a href="download/yafa-golden-coffee.apk?v=24" download
+       class="btn-gold inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full text-base w-full sm:w-auto">
+      تحميل ملف التطبيق (APK)
+    </a>
+
+    <p class="text-[11px] text-coal/40 mt-4 break-all" dir="ltr">SHA-256: <span id="apkSha">882d759ea2d50193063cba52ce3155dd5c7b790579e8744b0757dc29033e6dd0</span></p>
+    <p class="text-[12px] text-coal/50 mt-2">إذا كان حجم الملف الذي نزّلته مختلفًا عن <b id="apkSizeShort">447 KB</b> فالتحميل لم يكتمل — أعد التنزيل.</p>
+  </div>
+
+  <section class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-sand mb-6">
+    <h2 class="font-serif-ar text-xl font-bold mb-4">خطوات التثبيت</h2>
+    <ol class="space-y-3 text-[15px] leading-7 list-decimal pr-5 text-coal/80">
+      <li>اضغط زر التحميل أعلاه وانتظر حتى يكتمل التنزيل (لا تفتح الملف قبل أن يكتمل).</li>
+      <li>افتح تطبيق <b>«الملفات»</b> أو <b>«مدير الملفات»</b> ← مجلد <b>Download</b>.</li>
+      <li>اضغط على الملف <b>yafa-golden-coffee.apk</b>.</li>
+      <li>إذا ظهرت رسالة «لأمانك، هاتفك غير مسموح له بتثبيت تطبيقات مجهولة المصدر» اضغط <b>الإعدادات</b> ثم فعّل السماح للمتصفح/الملفات.</li>
+      <li>اضغط <b>تثبيت</b> ثم <b>فتح</b>.</li>
+    </ol>
+  </section>
+
+  <section class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-sand mb-6">
+    <h2 class="font-serif-ar text-xl font-bold mb-4">إذا ظهرت «التطبيق ليس مثبتًا»</h2>
+    <p class="text-sm text-coal/60 mb-4">هذه الرسالة تظهر عادةً على أجهزة <b>Vivo / iQOO (Funtouch)</b> بسبب فحص التثبيت أو ملف ناقص. نفّذ ما يلي بالترتيب:</p>
+    <ul class="space-y-3 text-[15px] leading-7 text-coal/80">
+      <li class="flex gap-2"><span class="text-gold font-black">١</span><span>تأكد أن حجم الملف <b id="apkSizeStep">447 كيلوبايت</b> بالضبط من مدير الملفات (خصائص الملف).</span></li>
+      <li class="flex gap-2"><span class="text-gold font-black">٢</span><span>احذف أي نسخة قديمة من التطبيق: الإعدادات ← التطبيقات ← يافع كوفي ← إلغاء التثبيت.</span></li>
+      <li class="flex gap-2"><span class="text-gold font-black">٣</span><span>أوقف فحص التطبيقات: متجر Play ← الصورة الشخصية ← Play Protect ← الإعدادات ← أوقف «فحص التطبيقات».</span></li>
+      <li class="flex gap-2"><span class="text-gold font-black">٤</span><span>في أجهزة Vivo: <b>iManager</b> ← إدارة التطبيقات ← أوقف «فحص ما قبل التثبيت».</span></li>
+      <li class="flex gap-2"><span class="text-gold font-black">٥</span><span>الإعدادات ← التطبيقات ← الوصول الخاص ← تثبيت تطبيقات غير معروفة ← اسمح <b>للمتصفح</b> و<b>لمدير الملفات</b> معًا.</span></li>
+      <li class="flex gap-2"><span class="text-gold font-black">٦</span><span>تأكد من وجود مساحة فارغة ٣٠٠ ميغابايت على الأقل، ثم أعد تشغيل الهاتف وحاول مرة أخرى.</span></li>
+      <li class="flex gap-2"><span class="text-gold font-black">٧</span><span>لا تفتح الملف من واتساب أو تيليجرام — انسخه إلى مجلد Download وافتحه من مدير الملفات.</span></li>
+    </ul>
+  </section>
+
+  <section class="bg-ink text-cream rounded-3xl p-6 md:p-8 mb-6">
+    <h2 class="font-serif-ar text-xl font-bold mb-3 text-gold">مميزات التطبيق</h2>
+    <ul class="space-y-2 text-[15px] leading-7 text-cream/80">
+      <li>• يعرض المتجر مباشرة — أي تحديث للمنتجات يظهر فورًا بدون تحديث التطبيق.</li>
+      <li>• خفيف جدًا (447 كيلوبايت) وبدون أي مكتبات أو صلاحيات زائدة.</li>
+      <li>• مشاركة أصلية، وتنزيل مباشر، وزر رجوع يعمل.</li>
+      <li>• شاشة واضحة عند انقطاع الإنترنت مع زر إعادة المحاولة.</li>
+    </ul>
+  </section>
+
+  <p class="text-center text-sm text-coal/50">
+    مشكلة أخرى؟ راسلنا: <a href="mailto:yafagoldencoffeeygc@gmail.com" class="text-golddark font-bold">yafagoldencoffeeygc@gmail.com</a>
+  </p>
+
+</main>
+
+<footer class="bg-coal text-cream/60 text-[13px] py-6">
+  <div class="max-w-3xl mx-auto px-4 flex flex-wrap items-center justify-center gap-4">
+    <a href="index.html" class="hover:text-gold transition font-bold">المتجر</a>
+    <span class="w-px h-3 bg-white/20"></span>
+    <a href="privacy.html" class="hover:text-gold transition font-bold">سياسة الخصوصية</a>
+    <span class="w-px h-3 bg-white/20"></span>
+    <a href="https://github.com/adencom/-/releases/latest/download/yafa-golden-coffee.apk" class="hover:text-gold transition">رابط بديل للتحميل</a>
+  </div>
+</footer>
+
+
+<script>
+/* تحديث بيانات الملف تلقائيًا من آخر بناء */
+fetch('download/apk-info.json', {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+  if (!d) return;
+  var kb = Math.round(d.size / 1024);
+  var set = function(id, v){ var el = document.getElementById(id); if (el) el.textContent = v; };
+  if (d.version) { set('apkVersion', d.version); var b = document.querySelector('[href^="download/yafa-golden-coffee.apk"]'); if (b) b.setAttribute('href','download/yafa-golden-coffee.apk?v=' + d.version.replace(/\./g,'') ); }
+  if (d.size) { set('apkSize', kb + ' كيلوبايت'); set('apkSizeStep', kb + ' كيلوبايت'); set('apkSizeShort', kb + ' KB'); }
+  if (d.sha256) set('apkSha', d.sha256);
+}).catch(function(){});
+</script>
+</body>
+</html>

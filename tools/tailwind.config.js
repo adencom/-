@@ -6,6 +6,7 @@ module.exports = {
     path.join(__dirname, '..', 'index.html'),
     path.join(__dirname, '..', 'admin.html'),
     path.join(__dirname, '..', 'privacy.html'),
+    path.join(__dirname, '..', 'install.html'),
     path.join(__dirname, '..', 'app.js'),
     path.join(__dirname, '..', 'admin.js'),
     path.join(__dirname, '..', 'pwa.js')
