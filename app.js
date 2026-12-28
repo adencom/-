@@ -140,6 +140,8 @@ function updateCounts(){
   const wc = $('wishlistCount');
   wc.textContent = wishlist.length;
   wc.classList.toggle('hidden', wishlist.length===0);
+  const wc2 = $('wishlistCount2');
+  if (wc2) wc2.textContent = wishlist.length;
 }
 
 function renderCart(){

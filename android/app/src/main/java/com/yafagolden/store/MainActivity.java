@@ -58,6 +58,12 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        // تثبيت حجم الخط عند 100% كي لا يُفسد تكبير خط النظام تخطيط الترويسة والسلة
+        settings.setTextZoom(100);
+        settings.setMinimumFontSize(1);
+        settings.setDefaultFontSize(16);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
 
         CookieManager.getInstance().setAcceptCookie(true);
 
