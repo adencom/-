@@ -31,7 +31,9 @@ import androidx.webkit.WebViewClientCompat;
  */
 public class MainActivity extends Activity {
 
-    private static final String START_URL = "https://appassets.androidplatform.net/www/index.html";
+    private static final String ASSET_URL = "https://appassets.androidplatform.net/www/index.html";
+    /** نسخة "لايت" بلا ملفات مدمجة تعمل مباشرة من الموقع المنشور */
+    private static final String REMOTE_URL = "https://adencom.github.io/-/";
     private static final int REQ_FILE = 1001;
 
     private WebView webView;
@@ -89,8 +91,8 @@ public class MainActivity extends Activity {
                     return true;
                 }
 
-                // كل ما يخص التطبيق يبقى داخله
-                if (host.contains("appassets.androidplatform.net")) return false;
+                // كل ما يخص المتجر يبقى داخل التطبيق
+                if (isOwnHost(host)) return false;
 
                 // مواقع أخرى تُفتح في المتصفح
                 openExternal(uri);
@@ -152,7 +154,23 @@ public class MainActivity extends Activity {
         });
 
         webView.addJavascriptInterface(new Bridge(), "YafaApp");
-        webView.loadUrl(START_URL);
+        webView.loadUrl(startUrl());
+    }
+
+    /** يعمل من الملفات المدمجة إن وُجدت، وإلا من الموقع المنشور (نسخة لايت) */
+    private String startUrl() {
+        try {
+            getAssets().open("www/index.html").close();
+            return ASSET_URL;
+        } catch (Exception e) {
+            return REMOTE_URL;
+        }
+    }
+
+    private static boolean isOwnHost(String host) {
+        return host.endsWith("appassets.androidplatform.net")
+                || host.equals("adencom.github.io")
+                || host.endsWith("yafagolden.com");
     }
 
     /** جسر بسيط بين الصفحة وتطبيقات النظام */
