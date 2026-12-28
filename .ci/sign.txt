@@ -1,7 +1,21 @@
-V2 Signer: certificate DN: C=YE, L=Aden, O=Yafa Golden Coffee LLC, CN=Yafa Golden Coffee
-V2 Signer: certificate SHA-256 digest: 091ee7df68665fa408098d9a9b8157afda021c635ff5720fd8898ac22c6c9ba1
-V2 Signer: certificate SHA-1 digest: b1cfe19fcb98c534b0c5e388ac2b6e9b75fcd77e
-V2 Signer: certificate MD5 digest: 7ae0babbb1df1765e9465d3135404678
+Verifies
+Verified using v1 scheme (JAR signing): true
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: C=YE, L=Aden, O=Yafa Golden Coffee LLC, CN=Yafa Golden Coffee
+V3.0 Signer: certificate SHA-256 digest: 091ee7df68665fa408098d9a9b8157afda021c635ff5720fd8898ac22c6c9ba1
+V3.0 Signer: certificate SHA-1 digest: b1cfe19fcb98c534b0c5e388ac2b6e9b75fcd77e
+V3.0 Signer: certificate MD5 digest: 7ae0babbb1df1765e9465d3135404678
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 2048
+V3.0 Signer: public key SHA-256 digest: efb2efc044f21042b006835b215eb9773dda158d572244066f62594e1a62ac4a
+V3.0 Signer: public key SHA-1 digest: 04a37faa7d54ecc87d5b9e487e46b58d3ab73462
+V3.0 Signer: public key MD5 digest: 2de907c77504ed00ae89083142cc7333
 WARNING: META-INF/com/android/build/gradle/app-metadata.properties not protected by signature. Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.
 WARNING: META-INF/version-control-info.textproto not protected by signature. Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.
 WARNING: META-INF/androidx.core_core.version not protected by signature. Unauthorized modifications to this JAR entry will not be detected. Delete or move the entry outside of META-INF/.
