@@ -1,4 +1,4 @@
-package: name='com.yafagolden.coffee' versionCode='19' versionName='1.0.19' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+package: name='com.yafagolden.coffee' versionCode='20' versionName='1.0.20' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 minSdkVersion:'21'
 targetSdkVersion:'35'
 uses-permission: name='android.permission.INTERNET'
