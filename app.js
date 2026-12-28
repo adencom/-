@@ -1,0 +1,262 @@
+// Yafa Golden Coffee — Store Logic
+const PRODUCTS = [
+  { id:1, name:"نانو لوت يافع الفاخر", en:"Yafa Nano Lot Reserve", cat:"nano", price:38, oldPrice:46, weight:"250غ", img:"assets/product-nano-lot.jpg", badge:"نانو لوت • محدود", rating:4.9, reviews:128, origin:"يافع — 2,350م", notes:"شوكولاتة داكنة • كرز مجفف • بهارات", desc:"أندر محاصيلنا من أعلى مدرجات يافع. معالجة بالتجفيف الشمسي، تحميص متوسط دقيق يبرز الحلاوة والتعقيد.", stock:14 },
+  { id:2, name:"قهوة يافع المختصة — تحميص متوسط", en:"Yafa Signature Medium", cat:"roasted", price:24, oldPrice:null, weight:"250غ", img:"assets/product-roasted.jpg", badge:"الأكثر مبيعاً", rating:4.8, reviews:214, origin:"يافع — 2,100م", notes:"كراميل • تفاح أحمر • مكسرات", desc:"خلطتنا الأساسية من أرابيكا يافع 100%. متوازنة وحلوة، مثالية للفلتر والقهوة العربية.", stock:42 },
+  { id:3, name:"بن يمني أخضر — للتحميص", en:"Yemen Green Beans", cat:"green", price:18, oldPrice:null, weight:"500غ", img:"assets/product-green.jpg", badge:"للمحامص", rating:4.7, reviews:56, origin:"يافع — 1,900م", notes:"أخضر خام • جاهز للتحميص", desc:"بن أخضر مختص من مزارع يافع، مجفف شمسياً. مثالي للمحامص والمهتمين بالتحميص المنزلي.", stock:30 },
+  { id:4, name:"قهوة عربية بالهيل — يافع", en:"Yafa Arabic Qahwa", cat:"qahwa", price:22, oldPrice:26, weight:"250غ", img:"assets/product-qahwa.jpg", badge:"تراثي", rating:4.9, reviews:167, origin:"يافع — تراث موكا", notes:"هيل • قرنفل • قرفة خفيفة", desc:"قهوة عربية أصيلة محمصة ومطحونة مع الهيل على الطريقة اليمنية التراثية، جاهزة للدلة.", stock:25 },
+  { id:5, name:"اسبريسو يافع الذهبي", en:"Yafa Golden Espresso", cat:"roasted", price:26, oldPrice:null, weight:"250غ", img:"assets/product-espresso.jpg", badge:"اسبريسو", rating:4.8, reviews:98, origin:"يافع — 2,200م", notes:"كاكاو • عسل • توابل دافئة", desc:"تحميص أغمق مصمم للاسبريسو، كريما غنية وقوام ممتلئ مع لمسة ذهبية مميزة.", stock:38 },
+  { id:6, name:"بوكس الهدايا الذهبي", en:"Golden Gift Box", cat:"gift", price:65, oldPrice:79, weight:"500غ ×2", img:"assets/product-gift.jpg", badge:"هدية فاخرة", rating:5.0, reviews:73, origin:"يافع — تشكيلة", notes:"نانو لوت + سيجنتشر + بطاقة", desc:"علبة هدايا فاخرة تضم كيسين من أندر محاصيلنا مع بطاقة إهداء أنيقة. مثالية للمناسبات.", stock:12 },
+  { id:7, name:"فلتر يافع — تحميص فاتح", en:"Yafa Filter Light Roast", cat:"roasted", price:25, oldPrice:null, weight:"250غ", img:"assets/product-filter.jpg", badge:"فلتر / V60", rating:4.7, reviews:84, origin:"يافع — 2,350م", notes:"برغموت • خوخ • زهور بيضاء", desc:"تحميص فاتح يبرز النكهات الزهرية والفاكهية. مثالي للـ V60 والكيمكس والاير بريس.", stock:20 },
+  { id:8, name:"موكا التراثية — يافع", en:"Yafa Heritage Mocha", cat:"qahwa", price:28, oldPrice:null, weight:"250غ", img:"assets/product-roasted.jpg", badge:"موكا", rating:4.8, reviews:112, origin:"يافع — إرث موكا", notes:"شوكولاتة • نبيذ • تراب", desc:"على طريقة موكا التاريخية: قهوة عميقة، شوكولاتية، بلمسة نبيذية خفيفة لا تُنسى.", stock:18 },
+];
+
+let cart = JSON.parse(localStorage.getItem('yafa_cart') || '[]');
+let wishlist = JSON.parse(localStorage.getItem('yafa_wishlist') || '[]');
+let activeFilter = 'all';
+let searchQuery = '';
+let sortMode = 'featured';
+
+const fmt = n => '$' + n.toFixed(2);
+const $ = id => document.getElementById(id);
+
+function saveCart(){ localStorage.setItem('yafa_cart', JSON.stringify(cart)); }
+function saveWishlist(){ localStorage.setItem('yafa_wishlist', JSON.stringify(wishlist)); }
+
+function getFiltered(){
+  let list = PRODUCTS.filter(p => (activeFilter==='all' || p.cat===activeFilter) && (p.name.includes(searchQuery) || p.en.toLowerCase().includes(searchQuery.toLowerCase()) || p.notes.includes(searchQuery)));
+  if(sortMode==='price-low') list.sort((a,b)=>a.price-b.price);
+  if(sortMode==='price-high') list.sort((a,b)=>b.price-a.price);
+  if(sortMode==='rating') list.sort((a,b)=>b.rating-a.rating);
+  return list;
+}
+
+function renderProducts(){
+  const list = getFiltered();
+  const grid = $('productGrid');
+  $('resultCount').textContent = `عرض ${list.length} من ${PRODUCTS.length} منتجات`;
+  $('emptyState').classList.toggle('hidden', list.length>0);
+  grid.innerHTML = list.map(p => {
+    const inWish = wishlist.includes(p.id);
+    const discount = p.oldPrice ? Math.round((1 - p.price/p.oldPrice)*100) : 0;
+    return `
+    <article class="bg-white rounded-[24px] border border-gold/20 overflow-hidden card-hover flex flex-col">
+      <div class="relative cursor-pointer" onclick="quickView(${p.id})">
+        <img src="${p.img}" alt="${p.name}" class="w-full h-56 object-cover" loading="lazy">
+        <span class="absolute top-3 right-3 bg-ink text-cream text-[11px] font-black px-3 py-1.5 rounded-full">${p.badge}</span>
+        ${discount?`<span class="absolute top-3 left-3 bg-red-600 text-white text-[11px] font-black px-2.5 py-1.5 rounded-full">خصم ${discount}%</span>`:''}
+        <button onclick="event.stopPropagation(); toggleWish(${p.id})" class="absolute bottom-3 left-3 w-9 h-9 rounded-full ${inWish?'bg-red-500 text-white':'bg-white/90 text-ink'} flex items-center justify-center shadow" aria-label="مفضلة">${inWish?'♥':'♡'}</button>
+      </div>
+      <div class="p-5 flex flex-col flex-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-golddark">${p.origin}</span>
+          <span class="flex items-center gap-1 font-black">★ ${p.rating} <span class="text-coffee/50 font-medium">(${p.reviews})</span></span>
+        </div>
+        <h3 class="font-black text-[17px] mt-2 leading-snug cursor-pointer hover:text-golddark transition" onclick="quickView(${p.id})">${p.name}</h3>
+        <p class="text-xs text-coffee/50 font-bold mt-0.5" dir="ltr" style="text-align:right">${p.en}</p>
+        <p class="text-[13px] text-coffee/70 mt-2 line-clamp-2">${p.notes}</p>
+        <div class="mt-auto pt-4 flex items-end justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-black text-xl">${fmt(p.price)}</span>
+              ${p.oldPrice?`<span class="text-sm text-coffee/40 line-through">${fmt(p.oldPrice)}</span>`:''}
+            </div>
+            <p class="text-[11px] text-coffee/50 font-bold">${p.weight} • ${p.stock>0?`متوفر (${p.stock})`:'نفد'}</p>
+          </div>
+          <button onclick="addToCart(${p.id})" class="btn-gold px-4 py-2.5 rounded-full text-sm shrink-0">أضف للسلة</button>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function setFilter(f){
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.toggle('active', b.dataset.filter===f));
+  renderProducts();
+}
+function onSearch(v){ searchQuery = v.trim(); renderProducts(); }
+function onSort(v){ sortMode = v; renderProducts(); }
+function clearFilters(){ searchQuery=''; $('searchInput').value=''; setFilter('all'); onSort('featured'); $('sortSelect').value='featured'; }
+
+function toggleSearch(){ $('searchBar').classList.toggle('hidden'); if(!$('searchBar').classList.contains('hidden')) $('searchInput').focus(); }
+function toggleMobileMenu(){ $('mobileMenu').classList.toggle('hidden'); }
+
+function toggleWish(id){
+  if(wishlist.includes(id)){ wishlist = wishlist.filter(x=>x!==id); toast('أُزيل من المفضلة'); }
+  else { wishlist.push(id); toast('أُضيف إلى المفضلة ♥'); }
+  saveWishlist(); updateCounts(); renderProducts();
+}
+function toggleWishlistView(){
+  if(wishlist.length===0){ toast('المفضلة فارغة — اضغط ♡ على أي منتج'); return; }
+  searchQuery=''; activeFilter='all';
+  // filter grid to wishlist only by temporary override
+  const grid = $('productGrid');
+  const list = PRODUCTS.filter(p=>wishlist.includes(p.id));
+  $('resultCount').textContent = `المفضلة: ${list.length} منتجات`;
+  $('emptyState').classList.add('hidden');
+  // reuse render by setting a flag
+  window._wishOnly = true;
+  const orig = getFiltered;
+  // simple: render wishlist directly
+  grid.innerHTML = list.map(p=>`
+    <article class="bg-white rounded-[24px] border border-gold/20 overflow-hidden card-hover flex flex-col">
+      <div class="relative cursor-pointer" onclick="quickView(${p.id})"><img src="${p.img}" class="w-full h-56 object-cover"><span class="absolute top-3 right-3 bg-ink text-cream text-[11px] font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
+      <div class="p-5 flex flex-col flex-1"><h3 class="font-black">${p.name}</h3><p class="text-sm text-coffee/60 mt-1">${p.notes}</p>
+      <div class="mt-auto pt-4 flex items-center justify-between"><span class="font-black text-xl">${fmt(p.price)}</span><button onclick="addToCart(${p.id})" class="btn-gold px-4 py-2.5 rounded-full text-sm">أضف للسلة</button></div></div>
+    </article>`).join('');
+  document.getElementById('shop').scrollIntoView({behavior:'smooth'});
+  toast('عرض منتجات المفضلة — اضغط "الكل" للعودة');
+}
+
+function addToCart(id, opts={}){
+  const p = PRODUCTS.find(x=>x.id===id);
+  const key = id + '|' + (opts.grind||'حبوب كاملة') + '|' + (opts.weight||p.weight);
+  const existing = cart.find(c=>c.key===key);
+  if(existing) existing.qty += (opts.qty||1);
+  else cart.push({ key, id, name:p.name, img:p.img, price:p.price, weight:opts.weight||p.weight, grind:opts.grind||'حبوب كاملة', qty:opts.qty||1 });
+  saveCart(); updateCounts(); renderCart();
+  toast(`أُضيف "${p.name}" إلى السلة ✓`);
+  openCart();
+}
+function changeQty(key, delta){
+  const item = cart.find(c=>c.key===key);
+  if(!item) return;
+  item.qty += delta;
+  if(item.qty<=0) cart = cart.filter(c=>c.key!==key);
+  saveCart(); updateCounts(); renderCart();
+}
+function removeFromCart(key){ cart = cart.filter(c=>c.key!==key); saveCart(); updateCounts(); renderCart(); }
+
+function totals(){
+  const sub = cart.reduce((s,c)=>s+c.price*c.qty,0);
+  const ship = sub===0?0:(sub>=75?0:8);
+  return { sub, ship, total: sub+ship };
+}
+
+function updateCounts(){
+  const count = cart.reduce((s,c)=>s+c.qty,0);
+  $('cartCount').textContent = count;
+  $('drawerCount').textContent = count;
+  const wc = $('wishlistCount');
+  wc.textContent = wishlist.length;
+  wc.classList.toggle('hidden', wishlist.length===0);
+}
+
+function renderCart(){
+  const wrap = $('cartItems');
+  if(cart.length===0){
+    wrap.innerHTML = `<div class="text-center py-16"><p class="text-5xl mb-4">🛒</p><p class="font-black text-lg">سلتك فارغة</p><p class="text-sm text-coffee/60 mt-2">اكتشف محاصيل يافع النادرة</p><button onclick="closeCart();document.getElementById('shop').scrollIntoView({behavior:'smooth'})" class="btn-gold px-6 py-3 rounded-full mt-5 text-sm">تسوّق الآن</button></div>`;
+  } else {
+    wrap.innerHTML = cart.map(c=>`
+      <div class="flex gap-3 bg-white rounded-2xl border border-gold/20 p-3">
+        <img src="${c.img}" class="w-20 h-20 rounded-xl object-cover shrink-0">
+        <div class="flex-1 min-w-0">
+          <p class="font-black text-sm leading-snug">${c.name}</p>
+          <p class="text-xs text-coffee/60 mt-0.5">${c.weight} • ${c.grind}</p>
+          <div class="flex items-center justify-between mt-2">
+            <div class="flex items-center gap-2 bg-cream rounded-full px-1 py-1">
+              <button onclick="changeQty('${c.key}',-1)" class="w-7 h-7 rounded-full bg-white font-black">−</button>
+              <span class="font-black text-sm w-5 text-center">${c.qty}</span>
+              <button onclick="changeQty('${c.key}',1)" class="w-7 h-7 rounded-full bg-white font-black">+</button>
+            </div>
+            <span class="font-black">${fmt(c.price*c.qty)}</span>
+          </div>
+        </div>
+        <button onclick="removeFromCart('${c.key}')" class="text-coffee/40 hover:text-red-600 self-start text-lg">✕</button>
+      </div>`).join('');
+  }
+  const t = totals();
+  $('subtotal').textContent = fmt(t.sub);
+  $('shipping').textContent = t.sub===0?'—':(t.ship===0?'مجاني 🎉':fmt(t.ship));
+  $('total').textContent = fmt(t.total);
+  $('freeShipMsg').textContent = t.sub>0 && t.sub<75 ? `أضف ${fmt(75-t.sub)} للحصول على شحن مجاني` : (t.sub>=75?'رائع! حصلت على شحن مجاني':'الشحن المجاني للطلبات فوق $75');
+}
+
+function openCart(){ $('cartOverlay').classList.remove('hidden'); $('cartDrawer').classList.remove('-translate-x-full'); document.body.style.overflow='hidden'; }
+function closeCart(){ $('cartOverlay').classList.add('hidden'); $('cartDrawer').classList.add('-translate-x-full'); document.body.style.overflow=''; }
+
+let quickId = null;
+function quickView(id){
+  const p = PRODUCTS.find(x=>x.id===id); if(!p) return;
+  quickId = id;
+  $('quickContent').innerHTML = `
+    <div class="relative"><img src="${p.img}" class="w-full h-64 md:h-full object-cover md:rounded-r-[28px]"><span class="absolute top-4 right-4 bg-ink text-cream text-xs font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
+    <div class="p-6 lg:p-8">
+      <p class="text-xs font-black tracking-widest text-golddark">${p.origin} • ${p.weight}</p>
+      <h3 class="font-black text-2xl mt-2 leading-snug">${p.name}</h3>
+      <p class="text-sm text-coffee/50 font-bold" dir="ltr" style="text-align:right">${p.en}</p>
+      <div class="flex items-center gap-2 mt-3"><span class="text-amber-500">★★★★★</span><b>${p.rating}</b><span class="text-sm text-coffee/60">(${p.reviews} تقييم)</span></div>
+      <p class="text-[15px] text-coffee/80 leading-relaxed mt-4">${p.desc}</p>
+      <p class="mt-3 bg-white border border-gold/20 rounded-2xl px-4 py-3 text-sm"><b>نكهات:</b> ${p.notes}</p>
+      <p class="font-black text-sm mt-5 mb-2">الوزن</p>
+      <div class="flex gap-2" id="weightOpts">
+        ${[p.weight,'500غ','1كغ'].filter((v,i,a)=>a.indexOf(v)===i).map((w,i)=>`<button onclick="selWeight(this,'${w}')" class="weight-btn px-4 py-2 rounded-full border font-bold text-sm ${i===0?'bg-ink text-cream border-ink':'border-gold/40 bg-white'}">${w}</button>`).join('')}
+      </div>
+      <p class="font-black text-sm mt-4 mb-2">طريقة التحضير</p>
+      <div class="flex flex-wrap gap-2" id="grindOpts">
+        ${['حبوب كاملة','مطحون اسبريسو','فلتر','قهوة عربية'].map((g,i)=>`<button onclick="selGrind(this,'${g}')" class="grind-btn px-4 py-2 rounded-full border font-bold text-sm ${i===0?'bg-ink text-cream border-ink':'border-gold/40 bg-white'}">${g}</button>`).join('')}
+      </div>
+      <div class="flex items-center justify-between mt-6 pt-5 border-t border-dashed border-gold/30">
+        <div><span class="font-black text-3xl">${fmt(p.price)}</span>${p.oldPrice?`<span class="text-coffee/40 line-through mr-2">${fmt(p.oldPrice)}</span>`:''}<p class="text-xs text-coffee/50 font-bold">${p.stock>0?`متوفر — ${p.stock} قطعة`:'نفد المخزون'}</p></div>
+        <button onclick="addFromQuick()" class="btn-gold px-7 py-3.5 rounded-full font-black">أضف للسلة</button>
+      </div>
+    </div>`;
+  $('quickModal').classList.remove('hidden'); $('quickModal').classList.add('flex'); document.body.style.overflow='hidden';
+}
+function selWeight(btn,w){ document.querySelectorAll('.weight-btn').forEach(b=>{b.classList.remove('bg-ink','text-cream','border-ink');b.classList.add('bg-white')}); btn.classList.add('bg-ink','text-cream','border-ink'); btn.dataset.v=w; }
+function selGrind(btn,g){ document.querySelectorAll('.grind-btn').forEach(b=>{b.classList.remove('bg-ink','text-cream','border-ink');b.classList.add('bg-white')}); btn.classList.add('bg-ink','text-cream','border-ink'); btn.dataset.v=g; }
+function addFromQuick(){
+  const w = document.querySelector('.weight-btn.bg-ink')?.dataset.v || PRODUCTS.find(p=>p.id===quickId).weight;
+  const g = document.querySelector('.grind-btn.bg-ink')?.dataset.v || 'حبوب كاملة';
+  closeQuick(); addToCart(quickId, {weight:w, grind:g});
+}
+function closeQuick(){ $('quickModal').classList.add('hidden'); $('quickModal').classList.remove('flex'); document.body.style.overflow=''; }
+
+function openCheckout(){
+  if(cart.length===0){ toast('السلة فارغة'); return; }
+  closeCart();
+  const t = totals();
+  $('coSubtotal').textContent = fmt(t.sub); $('coShipping').textContent = t.ship===0?'مجاني':fmt(t.ship); $('coTotal').textContent = fmt(t.total);
+  $('checkoutModal').classList.remove('hidden'); $('checkoutModal').classList.add('flex'); document.body.style.overflow='hidden';
+}
+function closeCheckout(){ $('checkoutModal').classList.add('hidden'); $('checkoutModal').classList.remove('flex'); document.body.style.overflow=''; }
+
+function placeOrder(e){
+  e.preventDefault();
+  const t = totals();
+  const order = {
+    id: 'YGC-' + Date.now().toString(36).toUpperCase(),
+    name: $('coName').value, email: $('coEmail').value, phone: $('coPhone').value,
+    address: $('coAddress').value, country: $('coCountry').value, notes: $('coNotes').value,
+    items: cart, subtotal: t.sub, shipping: t.ship, total: t.total, date: new Date().toISOString()
+  };
+  const orders = JSON.parse(localStorage.getItem('yafa_orders')||'[]');
+  orders.push(order); localStorage.setItem('yafa_orders', JSON.stringify(orders));
+  console.log('[Yafa Golden] New order:', order);
+  $('orderId').textContent = order.id;
+  closeCheckout();
+  $('successModal').classList.remove('hidden'); $('successModal').classList.add('flex');
+  cart = []; saveCart(); updateCounts(); renderCart();
+  e.target.reset();
+}
+function closeSuccess(){ $('successModal').classList.add('hidden'); $('successModal').classList.remove('flex'); document.body.style.overflow=''; }
+
+function subscribe(e){
+  e.preventDefault();
+  const email = $('newsletterEmail').value;
+  const subs = JSON.parse(localStorage.getItem('yafa_newsletter')||'[]');
+  subs.push({email, date:new Date().toISOString()}); localStorage.setItem('yafa_newsletter', JSON.stringify(subs));
+  toast('تم الاشتراك بنجاح! أهلاً بك في عائلة يافع ☕');
+  $('newsletterEmail').value='';
+}
+
+function toast(msg){
+  const el = document.createElement('div');
+  el.className = 'toast bg-ink text-cream px-5 py-3.5 rounded-2xl shadow-2xl text-sm font-bold flex items-center gap-2 max-w-xs';
+  el.innerHTML = `<span class="text-gold">●</span> ${msg}`;
+  $('toastWrap').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 2600);
+}
+
+// Init
+renderProducts(); renderCart(); updateCounts();
