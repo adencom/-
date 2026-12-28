@@ -129,7 +129,7 @@ function removeFromCart(key){ cart = cart.filter(c=>c.key!==key); saveCart(); up
 
 function totals(){
   const sub = cart.reduce((s,c)=>s+c.price*c.qty,0);
-  const ship = sub===0?0:(sub>=75?0:8);
+  const ship = sub===0?0:8;
   return { sub, ship, total: sub+ship };
 }
 
@@ -167,9 +167,8 @@ function renderCart(){
   }
   const t = totals();
   $('subtotal').textContent = fmt(t.sub);
-  $('shipping').textContent = t.sub===0?'—':(t.ship===0?'مجاني 🎉':fmt(t.ship));
+  $('shipping').textContent = t.sub===0?'—':fmt(t.ship);
   $('total').textContent = fmt(t.total);
-  $('freeShipMsg').textContent = t.sub>0 && t.sub<75 ? `أضف ${fmt(75-t.sub)} للحصول على شحن مجاني` : (t.sub>=75?'رائع! حصلت على شحن مجاني':'الشحن المجاني للطلبات فوق $75');
 }
 
 function openCart(){ $('cartOverlay').classList.remove('hidden'); $('cartDrawer').classList.remove('-translate-x-full'); document.body.style.overflow='hidden'; }
@@ -216,7 +215,7 @@ function openCheckout(){
   if(cart.length===0){ toast('السلة فارغة'); return; }
   closeCart();
   const t = totals();
-  $('coSubtotal').textContent = fmt(t.sub); $('coShipping').textContent = t.ship===0?'مجاني':fmt(t.ship); $('coTotal').textContent = fmt(t.total);
+  $('coSubtotal').textContent = fmt(t.sub); $('coShipping').textContent = fmt(t.ship); $('coTotal').textContent = fmt(t.total);
   $('checkoutModal').classList.remove('hidden'); $('checkoutModal').classList.add('flex'); document.body.style.overflow='hidden';
 }
 function closeCheckout(){ $('checkoutModal').classList.add('hidden'); $('checkoutModal').classList.remove('flex'); document.body.style.overflow=''; }
