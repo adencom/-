@@ -5,6 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>جولدن يافع كوفي | متجر القهوة المختصة اليمنية</title>
 <meta name="description" content="متجر جولدن يافع كوفي - قهوة يمنية مختصة من يافع، من البذرة إلى الكوب. نانو لوت، محمص، بن أخضر.">
+<!-- ═══ مشاركة الروابط (Open Graph / Twitter) ═══
+     🔗 عند ربط دومين نهائي: استبدل https://8000-ibwm3iurs0koklqq4v1qc.e2b.app بدومينك في كل الوسوم أدناه + canonical -->
+<link rel="canonical" href="https://8000-ibwm3iurs0koklqq4v1qc.e2b.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="جولدن يافع كوفي">
+<meta property="og:locale" content="ar_YE">
+<meta property="og:title" content="جولدن يافع كوفي — القهوة المختصة اليمنية">
+<meta property="og:description" content="قهوة يمنية مختصة من مدرجات يافع — من البذرة إلى الكوب. نانو لوت، محمص، بن أخضر، قهوة عربية وهدايا. توصيل من عدن إلى العالم.">
+<meta property="og:url" content="https://8000-ibwm3iurs0koklqq4v1qc.e2b.app/">
+<meta property="og:image" content="https://8000-ibwm3iurs0koklqq4v1qc.e2b.app/assets/og-image.jpg">
+<meta property="og:image:secure_url" content="https://8000-ibwm3iurs0koklqq4v1qc.e2b.app/assets/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="جولدن يافع كوفي — مدرجات يافع الزراعية">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="جولدن يافع كوفي — القهوة المختصة اليمنية">
+<meta name="twitter:description" content="قهوة يمنية مختصة من مدرجات يافع — من البذرة إلى الكوب.">
+<meta name="twitter:image" content="https://8000-ibwm3iurs0koklqq4v1qc.e2b.app/assets/og-image.jpg">
 <meta name="theme-color" content="#0F0D0A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -111,6 +130,9 @@ tailwind.config = {
       </nav>
       <!-- Actions -->
       <div class="flex items-center gap-2">
+        <button onclick="shareStore()" class="w-10 h-10 rounded-full hover:bg-sand flex items-center justify-center transition" aria-label="مشاركة المتجر">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></svg>
+        </button>
         <button onclick="toggleSearch()" class="w-10 h-10 rounded-full hover:bg-sand flex items-center justify-center transition" aria-label="بحث">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         </button>
@@ -143,6 +165,7 @@ tailwind.config = {
         <a href="#story" onclick="toggleMobileMenu()" class="py-2.5 px-3 rounded-xl hover:bg-sand">قصتنا</a>
         <a href="#values" onclick="toggleMobileMenu()" class="py-2.5 px-3 rounded-xl hover:bg-sand">قيمنا</a>
         <a href="#contact" onclick="toggleMobileMenu()" class="py-2.5 px-3 rounded-xl hover:bg-sand">تواصل معنا</a>
+        <button onclick="toggleMobileMenu(); shareStore()" class="text-right py-2.5 px-3 rounded-xl hover:bg-sand">🔗 مشاركة المتجر</button>
       </nav>
     </div>
   </div>
@@ -436,7 +459,7 @@ tailwind.config = {
     </div>
     <div class="pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-cream/50">
       <p>© 2026 جولدن يافع كوفي — يافع جولدن كوفي للتجارة والتصدير. سجل تجاري 16605.</p>
-      <div class="flex items-center gap-4 flex-wrap justify-center"><button onclick="window.yafaInstall && window.yafaInstall()" class="hover:text-gold transition font-bold">📱 تثبيت التطبيق</button><span class="w-px h-3 bg-white/20"></span><a href="admin.html" class="hover:text-gold transition">لوحة التحكم</a><p>صُنع بحب في يافع، اليمن 🇾🇪</p></div>
+      <div class="flex items-center gap-4 flex-wrap justify-center"><button onclick="shareStore()" class="hover:text-gold transition font-bold">🔗 مشاركة المتجر</button><span class="w-px h-3 bg-white/20"></span><button onclick="window.yafaInstall && window.yafaInstall()" class="hover:text-gold transition font-bold">📱 تثبيت التطبيق</button><span class="w-px h-3 bg-white/20"></span><a href="admin.html" class="hover:text-gold transition">لوحة التحكم</a><p>صُنع بحب في يافع، اليمن 🇾🇪</p></div>
     </div>
   </div>
 </footer>
