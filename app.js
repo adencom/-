@@ -56,7 +56,7 @@ function renderProducts(){
     return `
     <article class="bg-white rounded-[24px] border border-gold/20 overflow-hidden card-hover flex flex-col">
       <div class="relative cursor-pointer" onclick="quickView(${p.id})">
-        <img src="${p.img}" alt="${p.name}" class="w-full h-56 object-cover" loading="lazy">
+        <img src="${p.img}" alt="${p.name}" class="pimg" loading="lazy" decoding="async">
         <span class="absolute top-3 right-3 bg-ink text-cream text-[11px] font-black px-3 py-1.5 rounded-full">${p.badge}</span>
         ${discount?`<span class="absolute top-3 left-3 bg-red-600 text-white text-[11px] font-black px-2.5 py-1.5 rounded-full">خصم ${discount}%</span>`:''}
         <button onclick="event.stopPropagation(); toggleWish(${p.id})" class="absolute bottom-3 left-3 w-9 h-9 rounded-full ${inWish?'bg-red-500 text-white':'bg-white/90 text-ink'} flex items-center justify-center shadow" aria-label="مفضلة">${inWish?'♥':'♡'}</button>
@@ -115,7 +115,7 @@ function toggleWishlistView(){
   // simple: render wishlist directly
   grid.innerHTML = list.map(p=>`
     <article class="bg-white rounded-[24px] border border-gold/20 overflow-hidden card-hover flex flex-col">
-      <div class="relative cursor-pointer" onclick="quickView(${p.id})"><img src="${p.img}" class="w-full h-56 object-cover"><span class="absolute top-3 right-3 bg-ink text-cream text-[11px] font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
+      <div class="relative cursor-pointer" onclick="quickView(${p.id})"><img src="${p.img}" alt="${p.name}" class="pimg" loading="lazy" decoding="async"><span class="absolute top-3 right-3 bg-ink text-cream text-[11px] font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
       <div class="p-5 flex flex-col flex-1"><h3 class="font-black">${p.name}</h3><p class="text-sm text-coffee/60 mt-1">${p.notes}</p>
       <div class="mt-auto pt-4 flex items-center justify-between"><span class="font-black text-xl">${fmt(p.price)}</span><button onclick="addToCart(${p.id})" class="btn-gold px-4 py-2.5 rounded-full text-sm">أضف للسلة</button></div></div>
     </article>`).join('');
@@ -177,7 +177,7 @@ function renderCart(){
   } else {
     wrap.innerHTML = cart.map(c=>`
       <div class="flex gap-3 bg-white rounded-2xl border border-gold/20 p-3">
-        <img src="${c.img}" class="w-20 h-20 rounded-xl object-cover shrink-0">
+        <img src="${c.img}" alt="${c.name}" class="w-20 h-20 rounded-xl object-contain bg-sand shrink-0">
         <div class="flex-1 min-w-0">
           <p class="font-black text-sm leading-snug">${c.name}</p>
           <p class="text-xs text-coffee/60 mt-0.5">${c.weight} • ${c.grind}</p>
@@ -207,7 +207,7 @@ function quickView(id){
   const p = PRODUCTS.find(x=>x.id===id); if(!p) return;
   quickId = id;
   $('quickContent').innerHTML = `
-    <div class="relative"><img src="${p.img}" class="w-full h-64 md:h-full object-cover md:rounded-r-[28px]"><span class="absolute top-4 right-4 bg-ink text-cream text-xs font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
+    <div class="relative"><img src="${p.img}" alt="${p.name}" class="pimg pimg-tall md:rounded-r-[28px]"><span class="absolute top-4 right-4 bg-ink text-cream text-xs font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
     <div class="p-6 lg:p-8">
       <p class="text-xs font-black tracking-widest text-golddark">${p.origin} • ${p.weight}</p>
       <h3 class="font-black text-2xl mt-2 leading-snug">${p.name}</h3>

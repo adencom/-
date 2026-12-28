@@ -238,7 +238,7 @@ function renderProductsTable() {
     <tr class="border-t border-gold/10 hover:bg-cream/40 transition">
       <td class="px-4 py-3">
         <div class="flex items-center gap-3">
-          <img src="${esc(p.image_url || 'assets/product-roasted.jpg')}" alt="" class="w-12 h-12 rounded-xl object-cover border border-gold/20 shrink-0">
+          <img src="${esc(p.image_url || 'assets/product-roasted.jpg')}" alt="" class="w-12 h-12 rounded-xl object-contain bg-sand border border-gold/20 shrink-0">
           <div class="min-w-0">
             <p class="font-black text-sm truncate max-w-[210px]">${esc(p.name_ar)}</p>
             <p class="text-[11px] text-coffee/50 font-bold truncate max-w-[210px]" dir="ltr" style="text-align:right">${esc(p.name_en || p.slug)}</p>
@@ -382,7 +382,7 @@ function renderImageLibrary() {
   box.innerHTML = urls.map(u => `
     <button type="button" onclick="pickImage('${u.replace(/'/g, "\\'")}')" title="${esc(u)}"
             class="w-9 h-9 rounded-lg overflow-hidden border border-gold/30 hover:ring-2 hover:ring-gold transition">
-      <img src="${esc(u)}" alt="" class="w-full h-full object-cover">
+      <img src="${esc(u)}" alt="" class="w-full h-full object-contain bg-sand">
     </button>`).join('');
 }
 
