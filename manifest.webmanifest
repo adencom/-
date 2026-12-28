@@ -1,0 +1,60 @@
+{
+  "id": "/",
+  "name": "جولدن يافع كوفي — القهوة المختصة اليمنية",
+  "short_name": "يافع كوفي",
+  "description": "متجر جولدن يافع كوفي: قهوة يمنية مختصة من مدرجات يافع — من البذرة إلى الكوب. نانو لوت، محمص، بن أخضر، قهوة عربية وهدايا.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "portrait-primary",
+  "background_color": "#F7F1E6",
+  "theme_color": "#0F0D0A",
+  "categories": ["shopping", "food", "lifestyle"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "تسوّق القهوة",
+      "short_name": "المتجر",
+      "description": "تصفّح محاصيل يافع",
+      "url": "./#shop",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "قصتنا",
+      "short_name": "قصتنا",
+      "description": "من يافع إلى العالم",
+      "url": "./#story",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "تواصل معنا",
+      "short_name": "تواصل",
+      "description": "عدن — المنصورة",
+      "url": "./#contact",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

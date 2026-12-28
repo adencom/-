@@ -257,6 +257,25 @@ function subscribe(e){
   $('newsletterEmail').value='';
 }
 
+async function shareStore(){
+  const url = (document.querySelector('link[rel="canonical"]')||{}).href || (location.origin + location.pathname.replace(/admin\.html$/,''));
+  const data = {
+    title: 'جولدن يافع كوفي — القهوة المختصة اليمنية',
+    text: 'قهوة يمنية مختصة من مدرجات يافع… من البذرة إلى الكوب ☕',
+    url
+  };
+  if (navigator.share) {
+    try { await navigator.share(data); return; }
+    catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('تم نسخ رابط المتجر ✓ شاركه مع من تحب');
+  } catch (err) {
+    window.prompt('انسخ رابط المتجر:', url);
+  }
+}
+
 function toast(msg){
   const el = document.createElement('div');
   el.className = 'toast bg-ink text-cream px-5 py-3.5 rounded-2xl shadow-2xl text-sm font-bold flex items-center gap-2 max-w-xs';
