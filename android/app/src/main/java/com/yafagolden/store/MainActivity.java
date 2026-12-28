@@ -2,17 +2,24 @@ package com.yafagolden.store;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.KeyEvent;
-import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
@@ -25,8 +32,10 @@ import androidx.webkit.WebViewClientCompat;
 public class MainActivity extends Activity {
 
     private static final String START_URL = "https://appassets.androidplatform.net/www/index.html";
+    private static final int REQ_FILE = 1001;
 
     private WebView webView;
+    private ValueCallback<Uri[]> filePathCallback;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -47,8 +56,10 @@ public class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setSupportZoom(false);
         settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
+        settings.setAllowContentAccess(true);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        CookieManager.getInstance().setAcceptCookie(true);
 
         final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -66,19 +77,129 @@ public class MainActivity extends Activity {
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme();
                 String host = uri.getHost() == null ? "" : uri.getHost();
 
+                // أكواد غير قابلة للفتح داخل WebView → تطبيقات النظام (واتساب، هاتف، بريد…)
+                if (!"http".equals(scheme) && !"https".equals(scheme)) {
+                    openExternal(uri);
+                    return true;
+                }
+
                 // كل ما يخص التطبيق يبقى داخله
                 if (host.contains("appassets.androidplatform.net")) return false;
 
-                // روابط خارجية (واتساب، بريد، هاتف، مواقع) تُفتح في تطبيقات النظام
+                // مواقع أخرى تُفتح في المتصفح
+                openExternal(uri);
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                // تمكين زر المشاركة الأصلي للصفحة داخل التطبيق
+                String js = "(function(){"
+                        + "if(!navigator.share){navigator.share=function(d){"
+                        + "try{YafaApp.share((d&&(d.title||d.text||''))+((d&&d.url)?' '+d.url:''));}catch(e){}"
+                        + "return Promise.resolve();};}"
+                        + "})();";
+                view.evaluateJavascript(js, null);
+            }
+        });
+
+        // رفع الصور من الجهاز (لوحة التحكم)
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                             FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
                 try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                } catch (Exception ignored) {
+                    startActivityForResult(Intent.createChooser(intent, "اختر ملفاً"), REQ_FILE);
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    return false;
                 }
                 return true;
             }
         });
 
+        // روابط التحميل (ملفات APK وغيرها) تُنزَّل عبر مدير التنزيلات
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+            try {
+                DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+                request.setMimeType(mimetype);
+                request.addRequestHeader("User-Agent", userAgent);
+                request.setNotificationVisibility(
+                        DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                request.setDestinationInExternalPublicDir(
+                        Environment.DIRECTORY_DOWNLOADS, "yafa-golden-coffee.apk");
+                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                dm.enqueue(request);
+                Toast.makeText(this, "جارٍ تنزيل الملف…", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                openExternal(Uri.parse(url));
+            }
+        });
+
+        webView.addJavascriptInterface(new Bridge(), "YafaApp");
         webView.loadUrl(START_URL);
+    }
+
+    /** جسر بسيط بين الصفحة وتطبيقات النظام */
+    private class Bridge {
+        @JavascriptInterface
+        public void share(final String text) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_TEXT, text);
+                    startActivity(Intent.createChooser(i, "مشاركة المتجر"));
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String version() {
+            return "1.0." + android.os.Build.VERSION.SDK_INT;
+        }
+    }
+
+    private void openExternal(Uri uri) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_FILE) {
+            if (filePathCallback == null) return;
+            Uri[] results = null;
+            if (resultCode == RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    int count = data.getClipData().getItemCount();
+                    results = new Uri[count];
+                    for (int i = 0; i < count; i++) {
+                        results[i] = data.getClipData().getItemAt(i).getUri();
+                    }
+                } else if (data.getData() != null) {
+                    results = new Uri[]{data.getData()};
+                }
+            }
+            filePathCallback.onReceiveValue(results);
+            filePathCallback = null;
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     @Override

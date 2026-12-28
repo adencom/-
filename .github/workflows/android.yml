@@ -35,7 +35,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.9'
 
       - name: نسخ ملفات المتجر داخل التطبيق
         run: |
@@ -45,21 +45,29 @@ jobs:
                 assets icons android/app/src/main/assets/www/
           du -sh android/app/src/main/assets/www
 
-      - name: Build APK
+      - name: Build APK + AAB
         working-directory: android
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: |
+          gradle assembleRelease bundleRelease --no-daemon --stacktrace
 
-      - name: تجهيز ملف التحميل
+      - name: تجهيز ملفات التحميل
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk dist/yafa-golden-coffee.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab dist/yafa-golden-coffee.aab
           ls -lh dist
+          echo "--- التحقق من التوقيع ---"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p .ci
+          "$BT/apksigner" verify --print-certs dist/yafa-golden-coffee.apk | tee .ci/sign.txt || true
 
-      - name: رفع الملف كأثر (Artifact)
+      - name: رفع الملفات كأثر (Artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: yafa-golden-coffee-apk
-          path: dist/yafa-golden-coffee.apk
+          name: yafa-golden-coffee-build
+          path: |
+            dist/yafa-golden-coffee.apk
+            dist/yafa-golden-coffee.aab
           retention-days: 90
 
       - name: إيداع ملف APK في المستودع
@@ -68,7 +76,7 @@ jobs:
           git config user.email "bot@users.noreply.github.com"
           mkdir -p download
           cp dist/yafa-golden-coffee.apk download/yafa-golden-coffee.apk
-          git add download/yafa-golden-coffee.apk
+          git add download/yafa-golden-coffee.apk .ci/sign.txt
           if git diff --cached --quiet; then
             echo "لا يوجد تغيير في ملف APK"
           else
@@ -85,7 +93,12 @@ jobs:
             أحدث نسخة من تطبيق أندرويد لمتجر جولدن يافع كوفي.
 
             **التحميل:** `yafa-golden-coffee.apk`
-            **التثبيت:** افتح الملف على الجوال ← السماح بالتثبيت من مصادر غير معروفة ← تثبيت.
-          files: dist/yafa-golden-coffee.apk
+            **حزمة Google Play:** `yafa-golden-coffee.aab`
+
+            **التثبيت:** افتح الملف على الجوال ← السماح بالتثبيت من هذا المصدر ← تثبيت.
+            إن ظهرت رسالة «لم يتم تثبيت التطبيق» فاحذف النسخة القديمة أولاً (اختلف مفتاح التوقيع في الإصدارات السابقة).
+          files: |
+            dist/yafa-golden-coffee.apk
+            dist/yafa-golden-coffee.aab
           make_latest: true
           overwrite_files: true
