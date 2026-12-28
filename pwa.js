@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var IN_APP = location.hostname === 'appassets.androidplatform.net';
+  var IN_APP = !!(window.YafaApp) || location.hostname === 'appassets.androidplatform.net';
   var APK_PATH = 'download/yafa-golden-coffee.apk';
 
   /* ─── Service Worker (للمتصفح فقط) ─── */

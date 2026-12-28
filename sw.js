@@ -1,11 +1,12 @@
 /* جولدن يافع كوفي — Service Worker */
-const VERSION = 'yafa-v10';
+const VERSION = 'yafa-v11';
 const SHELL_CACHE = VERSION + '-shell';
 const MEDIA_CACHE = VERSION + '-media';
 
 const SHELL = [
   './',
   './index.html',
+  './assets/app.css',
   './app.js',
   './store-config.js',
   './pwa.js',
