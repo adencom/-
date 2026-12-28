@@ -200,3 +200,10 @@ cd android && ./gradlew assembleRelease   # يحتاج Android SDK + JDK 17
 - `assets/` — صور Hero والمنتجات
 - `supabase/schema.sql` — سكيمة قاعدة البيانات (الجداول الأساسية)
 - `supabase/admin.sql` — دوال الإدارة المحمية بكلمة مرور
+
+## الروابط العامة (الجاهزة للمشاركة)
+- **المتجر:** https://adencom.github.io/-/
+- **التحميل المباشر (APK):** https://adencom.github.io/-/download/yafa-golden-coffee.apk
+- **رابط التحميل الدائم (بديل):** https://github.com/adencom/-/releases/latest/download/yafa-golden-coffee.apk
+
+> رابط التحميل البديل لا يعتمد على الاستضافة إطلاقاً، ويُحدَّث تلقائياً مع كل بناء جديد للتطبيق.
