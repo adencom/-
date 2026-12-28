@@ -13,6 +13,8 @@ on:
       - 'icons/**'
       - 'android/**'
       - '.github/workflows/android.yml'
+    paths-ignore:
+      - 'download/**'
   workflow_dispatch:
 
 permissions:
@@ -61,6 +63,20 @@ jobs:
           name: yafa-golden-coffee-apk
           path: dist/yafa-golden-coffee.apk
           retention-days: 90
+
+      - name: إيداع ملف APK في المستودع
+        run: |
+          git config user.name "yafa-bot"
+          git config user.email "bot@users.noreply.github.com"
+          mkdir -p download
+          cp dist/yafa-golden-coffee.apk download/yafa-golden-coffee.apk
+          git add download/yafa-golden-coffee.apk
+          if git diff --cached --quiet; then
+            echo "لا يوجد تغيير في ملف APK"
+          else
+            git commit -m "chore(apk): تحديث ملف التطبيق [skip ci]"
+            git push origin HEAD:refs/heads/${{ github.ref_name }}
+          fi
 
       - name: نشر الإصدار (رابط تحميل دائم)
         uses: softprops/action-gh-release@v2
