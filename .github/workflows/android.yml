@@ -5,6 +5,7 @@ on:
     branches: [main, 'arena/**']
     paths:
       - 'index.html'
+      - 'privacy.html'
       - 'app.js'
       - 'store-config.js'
       - 'pwa.js'
@@ -41,7 +42,7 @@ jobs:
         run: |
           rm -rf android/app/src/main/assets/www
           mkdir -p android/app/src/main/assets/www
-          cp -r index.html app.js store-config.js pwa.js manifest.webmanifest \
+          cp -r index.html privacy.html app.js store-config.js pwa.js manifest.webmanifest \
                 assets icons android/app/src/main/assets/www/
           du -sh android/app/src/main/assets/www
 
