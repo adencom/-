@@ -4,15 +4,9 @@ on:
   push:
     branches: [main, 'arena/**']
     paths:
-      - 'index.html'
-      - 'privacy.html'
-      - 'app.js'
-      - 'admin.js'
-      - 'store-config.js'
-      - 'pwa.js'
-      - 'manifest.webmanifest'
-      - 'assets/**'
-      - 'icons/**'
+      # يُعاد بناء التطبيق فقط عند تغيّر كود التطبيق نفسه.
+      # تعديلات المتجر (منتجات/تصميم/JS) لا تحتاج إصدارًا جديدًا
+      # لأن التطبيق يعرض الموقع مباشرة ويحدّث نفسه تلقائيًا.
       - 'android/**'
       - '.github/workflows/android.yml'
   workflow_dispatch:
