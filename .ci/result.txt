@@ -1,2 +1,0 @@
-http_status=200
-{"url":"https://axxlpehptrdxcnebljjf.supabase.co/storage/v1/object/public/product-images/20261228052701-qqzd04-probe-png.png","path":"20261228052701-qqzd04-probe-png.png"}
