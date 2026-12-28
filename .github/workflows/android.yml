@@ -83,7 +83,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "لا يوجد تغيير في ملف APK"
           else
-            git commit -m "chore(apk): تحديث ملف التطبيق [skip ci]"
+            git commit -m "chore(apk): تحديث ملف التطبيق"
             git push origin HEAD:refs/heads/${{ github.ref_name }}
           fi
 
