@@ -436,32 +436,91 @@ function compressImage(file, maxDim = 1200, quality = 0.85) {
 }
 
 async function uploadImage(file) {
-  const status = $('uploadStatus');
-  status.classList.remove('hidden');
-  status.className = 'text-[11px] font-bold text-golddark mt-0';
+  if (!file) return;
+  if (!/^image\//.test(file.type)) {
+    setUploadStatus('نوع الملف غير مدعوم — استخدم JPG أو PNG أو WebP', true);
+    return;
+  }
+  if (file.size > 12 * 1024 * 1024) {
+    setUploadStatus('الصورة كبيرة جداً (الحد 12 ميجابايت قبل الضغط)', true);
+    return;
+  }
+
   try {
-    status.textContent = 'جارٍ ضغط الصورة…';
+    setUploadStatus('جارٍ ضغط الصورة…', false);
     const { base64, contentType } = await compressImage(file);
 
-    status.textContent = 'جارٍ رفع الصورة…';
-    const res = await fetch(`${window.YAFA_DB.url}/functions/v1/upload-image`, {
-      method: 'POST',
-      headers: window.yafaApi.headers(),
-      body: JSON.stringify({ password: PW, dataBase64: base64, contentType, filename: file.name })
-    });
-    const data = await res.json().catch(() => ({}));
+    setUploadStatus('جارٍ رفع الصورة إلى السحابة…', false);
+
+    let res, raw = '';
+    try {
+      res = await fetch(`${window.YAFA_DB.url}/functions/v1/upload-image`, {
+        method: 'POST',
+        headers: window.yafaApi.headers(),
+        body: JSON.stringify({ password: PW, dataBase64: base64, contentType, filename: file.name })
+      });
+      raw = await res.text();
+    } catch (netErr) {
+      setUploadStatus('تعذر الاتصال بالسحابة (' + netErr.message + ') — تحقق من الإنترنت', true);
+      return;
+    }
+
+    let data = {};
+    try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw }; }
 
     if (!res.ok || !data.url) {
-      throw new Error(data.error === 'unauthorized' ? 'كلمة المرور غير مقبولة' : (data.error || data.detail || 'upload_failed'));
+      const why = data.error === 'unauthorized'
+        ? 'كلمة المرور غير مقبولة — أعد تسجيل الدخول'
+        : (data.error || data.detail || data.message || `HTTP ${res.status}`);
+      setUploadStatus('فشل الرفع: ' + why, true);
+      console.error('[Yafa] upload failed', res.status, raw);
+      return;
     }
 
     $('pImage').value = data.url;
     updateImagePreview();
-    status.textContent = '✓ تم رفع الصورة وحفظ رابطها';
+    setUploadStatus('✓ تم رفع الصورة — لا تنسَ حفظ المنتج', false);
     toast('تم رفع الصورة ✓');
   } catch (err) {
-    status.className = 'text-[11px] font-bold text-red-600 mt-0';
-    status.textContent = 'تعذر رفع الصورة (' + err.message + ') — استخدم رابطاً جاهزاً أو من المكتبة';
+    setUploadStatus('خطأ: ' + err.message, true);
+    console.error('[Yafa] upload error', err);
+  }
+}
+
+/* ─────────── اختبار الرفع من الإعدادات ─────────── */
+async function testUpload() {
+  const out = $('uploadTestResult');
+  out.classList.remove('hidden');
+  out.className = 'mt-2 text-[11px] font-bold text-golddark leading-relaxed';
+  out.textContent = 'جارٍ الاختبار…';
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 8;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#C9A86A';
+    ctx.fillRect(0, 0, 8, 8);
+    const dataUrl = canvas.toDataURL('image/png');
+    const res = await fetch(`${window.YAFA_DB.url}/functions/v1/upload-image`, {
+      method: 'POST',
+      headers: window.yafaApi.headers(),
+      body: JSON.stringify({
+        password: PW,
+        dataBase64: dataUrl.split(',')[1],
+        contentType: 'image/png',
+        filename: 'test.png'
+      })
+    });
+    const text = await res.text();
+    if (res.ok) {
+      out.className = 'mt-2 text-[11px] font-bold text-emerald-700 leading-relaxed break-all';
+      out.textContent = '✓ الرفع يعمل (HTTP ' + res.status + ')';
+    } else {
+      out.className = 'mt-2 text-[11px] font-bold text-red-600 leading-relaxed break-all';
+      out.textContent = '✕ HTTP ' + res.status + ' — ' + text.slice(0, 220);
+    }
+  } catch (err) {
+    out.className = 'mt-2 text-[11px] font-bold text-red-600 leading-relaxed break-all';
+    out.textContent = '✕ تعذر الاتصال: ' + err.message;
   }
 }
 
@@ -469,23 +528,54 @@ function wireImageInputs() {
   const zone = $('pDropZone'), input = $('pFile');
   if (!zone || !input) return;
 
-  zone.addEventListener('click', () => input.click());
+  // لا نستخدم input.click() إطلاقاً — الوسم <label for="pFile"> يفتح النافذة أصلياً
   input.addEventListener('change', e => {
     const f = e.target.files && e.target.files[0];
     if (f) uploadImage(f);
     input.value = '';
   });
+
   ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => {
-    e.preventDefault(); zone.classList.add('bg-white', 'border-gold');
+    e.preventDefault(); e.stopPropagation();
+    zone.classList.add('bg-white', 'border-gold');
   }));
-  ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => {
-    e.preventDefault(); zone.classList.remove('bg-white', 'border-gold');
+  ['dragleave', 'dragend'].forEach(ev => zone.addEventListener(ev, e => {
+    e.preventDefault();
+    zone.classList.remove('bg-white', 'border-gold');
   }));
+
+  zone.addEventListener('dragenter', stopDefault);
+  function stopDefault(e) { e.preventDefault(); e.stopPropagation(); }
+
   zone.addEventListener('drop', e => {
+    e.preventDefault(); e.stopPropagation();
+    zone.classList.remove('bg-white', 'border-gold');
     const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (f && f.type.startsWith('image/')) uploadImage(f);
+    if (!f) return;
+    if (!/^image\//.test(f.type)) {
+      setUploadStatus('الملف ليس صورة — استخدم JPG أو PNG أو WebP', true);
+      return;
+    }
+    uploadImage(f);
   });
+
+  // لصق رابط مباشرة
   $('pImage').addEventListener('input', updateImagePreview);
+  // السماح بالنقر على المنطقة كاملة (بدون حقل داخلها الآن)
+  zone.addEventListener('click', e => {
+    if (e.target.closest('label')) return;
+    $('pFile').click();
+  });
+}
+
+function setUploadStatus(msg, isError) {
+  const el = $('uploadStatus');
+  if (!el) return;
+  el.classList.remove('hidden');
+  el.className = isError
+    ? 'text-[11px] font-bold text-red-600 mt-0 leading-relaxed'
+    : 'text-[11px] font-bold text-golddark mt-0 leading-relaxed';
+  el.textContent = msg;
 }
 
 /* ─────────── تعديل سريع (سعر / مخزون / إظهار) ─────────── */

@@ -29,7 +29,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         path = self.path.split('?')[0]
         # لا تخزين لملفات التطبيق الحيّة
-        if path.endswith(('sw.js', '.webmanifest', '.html')) or path == '/':
+        if path.endswith(('.js', '.webmanifest', '.html', '.css', '.json')) or path == '/':
             self.send_header('Cache-Control', 'no-cache, must-revalidate')
         self.send_header('Service-Worker-Allowed', '/')
         self.send_header('X-Content-Type-Options', 'nosniff')

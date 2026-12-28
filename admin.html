@@ -232,6 +232,8 @@ tailwind.config = {
           <div class="mt-4 p-3 rounded-2xl bg-cream text-[12px] text-coffee/70 leading-relaxed">
             الحماية: مفتاح المتجر عام (publishable)، والقراءة/الكتابة تمرّ عبر دوال RPC محمية بكلمة مرور — لا يوجد مفتاح سري في هذه الصفحة.
           </div>
+          <button type="button" onclick="testUpload()" class="w-full mt-4 py-3 rounded-full border border-gold/40 font-bold text-sm hover:bg-ink hover:text-cream transition">اختبار رفع الصور ⚙︎</button>
+          <p id="uploadTestResult" class="hidden mt-2 text-[11px] font-bold leading-relaxed"></p>
           <a href="https://supabase.com/dashboard/project/axxlpehptrdxcnebljjf" target="_blank"
              class="block text-center mt-4 py-3 rounded-full border border-gold/40 font-bold text-sm hover:bg-ink hover:text-cream transition">فتح لوحة Supabase ↗</a>
         </div>
@@ -309,11 +311,15 @@ tailwind.config = {
               <span id="pImageEmpty" class="text-[10px] text-coffee/40 text-center px-2">لا صورة</span>
             </div>
             <div class="flex-1 min-w-0 space-y-2">
-              <div id="pDropZone" class="border-2 border-dashed border-gold/40 rounded-2xl px-4 py-3 text-center cursor-pointer hover:bg-white transition">
-                <p class="text-[13px] font-bold">اسحب صورة هنا أو <span class="text-golddark underline">اختر من الجهاز</span></p>
-                <p class="text-[11px] text-coffee/50 mt-0.5">JPG / PNG / WebP — تُضغط تلقائياً قبل الرفع</p>
-                <input id="pFile" type="file" accept="image/*" class="hidden">
+              <div id="pDropZone" class="border-2 border-dashed border-gold/40 rounded-2xl px-4 py-3 text-center hover:bg-white transition">
+                <p class="text-[13px] font-bold">اسحب صورة هنا… أو</p>
+                <label for="pFile" class="inline-flex items-center gap-2 mt-2 px-4 py-2 rounded-full bg-ink text-cream text-xs font-black cursor-pointer hover:bg-coffee transition active:scale-[.98]">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></svg>
+                  اختر صورة من الجهاز
+                </label>
+                <p class="text-[11px] text-coffee/50 mt-2">JPG / PNG / WebP — تُضغط تلقائياً قبل الرفع</p>
               </div>
+              <input id="pFile" type="file" accept="image/png,image/jpeg,image/webp,image/*" class="hidden">
               <div class="flex items-center gap-2">
                 <input id="pImage" dir="ltr" placeholder="أو رابط الصورة…"
                        class="flex-1 min-w-0 bg-white border border-gold/30 rounded-2xl px-3 py-2.5 text-xs">
@@ -361,7 +367,7 @@ tailwind.config = {
 
 <div id="toastWrap" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
 
-<script src="store-config.js"></script>
-<script src="admin.js"></script>
+<script src="store-config.js?v=4"></script>
+<script src="admin.js?v=4"></script>
 </body>
 </html>
