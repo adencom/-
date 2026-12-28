@@ -37,3 +37,28 @@ window.yafaApi = {
     return res.json();
   }
 };
+
+/* ─── رابط المتجر الموثوق ──────────────────────────────────────────
+   يُستخدم في زر المشاركة ووسوم المشاركة.
+   - على دومين منشور (https) → يستخدم الدومين الحالي تلقائياً
+   - داخل تطبيق أندرويد أو بيئة محلية → يستخدم الرابط الاحتياطي أدناه
+   🔗 عند ربط دومينك: عدّل STORE_FALLBACK_URL فقط. */
+(function () {
+  var STORE_FALLBACK_URL = 'https://8000-ibwm3iurs0koklqq4v1qc.e2b.app/';
+
+  function isPublicHost() {
+    var h = location.hostname;
+    if (!/^https?:$/.test(location.protocol)) return false;
+    if (/^(localhost|127\.|0\.0\.0\.0|\[::1\])$/.test(h)) return false;
+    if (h === 'appassets.androidplatform.net') return false;
+    if (h === '') return false;
+    return true;
+  }
+
+  window.yafaStoreUrl = function () {
+    if (isPublicHost()) {
+      return location.origin + location.pathname.replace(/[^/]*\.html$/, '').replace(/\/?$/, '/');
+    }
+    return STORE_FALLBACK_URL;
+  };
+})();

@@ -537,11 +537,58 @@ tailwind.config = {
   </div>
 </div>
 
+<!-- Share Modal -->
+<div id="shareModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-ink/70 modal-bg" onclick="closeShare()"></div>
+  <div class="relative bg-cream rounded-[28px] max-w-md w-full p-6 fade-in max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-1">
+      <h3 class="font-black text-xl">شارك المتجر</h3>
+      <button onclick="closeShare()" class="w-10 h-10 rounded-full hover:bg-sand flex items-center justify-center" aria-label="إغلاق">✕</button>
+    </div>
+    <p class="text-sm text-coffee/60 mb-4">أرسل رابط جولدن يافع كوفي لأصدقائك</p>
+
+    <div class="flex items-center gap-2">
+      <input id="shareLink" readonly dir="ltr"
+             class="flex-1 min-w-0 bg-white border border-gold/30 rounded-2xl px-3 py-3 text-[11px] font-bold text-coffee/80">
+      <button onclick="copyShareLink()" id="copyShareBtn" class="btn-gold px-4 py-3 rounded-2xl text-xs shrink-0">نسخ</button>
+    </div>
+    <p id="shareHint" class="hidden text-[11px] mt-2 font-bold text-golddark"></p>
+
+    <p class="text-xs font-black text-coffee/50 mt-5 mb-2">مشاركة سريعة</p>
+    <div class="grid grid-cols-4 gap-2 text-center">
+      <a id="shWa" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-white border border-gold/20 hover:border-gold hover:shadow transition">
+        <span class="text-xl">💬</span><span class="text-[11px] font-bold">واتساب</span>
+      </a>
+      <a id="shTg" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-white border border-gold/20 hover:border-gold hover:shadow transition">
+        <span class="text-xl">✈️</span><span class="text-[11px] font-bold">تيليجرام</span>
+      </a>
+      <a id="shX" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-white border border-gold/20 hover:border-gold hover:shadow transition">
+        <span class="text-xl">𝕏</span><span class="text-[11px] font-bold">X</span>
+      </a>
+      <a id="shFb" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-white border border-gold/20 hover:border-gold hover:shadow transition">
+        <span class="text-xl">📘</span><span class="text-[11px] font-bold">فيسبوك</span>
+      </a>
+    </div>
+    <div class="grid grid-cols-2 gap-2 mt-2">
+      <a id="shMail" class="flex items-center justify-center gap-2 py-3 rounded-2xl bg-white border border-gold/20 hover:border-gold transition text-xs font-bold">
+        ✉️ البريد
+      </a>
+      <button onclick="nativeShare()" id="shNative" class="flex items-center justify-center gap-2 py-3 rounded-2xl bg-white border border-gold/20 hover:border-gold transition text-xs font-bold">
+        📲 تطبيقات الجهاز
+      </button>
+    </div>
+
+    <p class="text-[11px] text-coffee/45 mt-4 text-center leading-relaxed">
+      يعمل الرابط على أي جوال أو كمبيوتر — ويمكن تثبيت التطبيق من صفحة المتجر.
+    </p>
+  </div>
+</div>
+
 <!-- Toast -->
 <div id="toastWrap" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
 
-<script src="store-config.js?v=5"></script>
-<script src="app.js?v=5"></script>
-<script src="pwa.js?v=5"></script>
+<script src="store-config.js?v=6"></script>
+<script src="app.js?v=6"></script>
+<script src="pwa.js?v=6"></script>
 </body>
 </html>
