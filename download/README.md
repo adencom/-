@@ -1,8 +1,11 @@
 # ملف التطبيق (APK)
 
-ضع هنا ملف `yafa-golden-coffee.apk` — وهو يُبنى تلقائياً عبر
-`.github/workflows/android.yml` ويُنشر أيضاً في صفحة الإصدارات:
+`yafa-golden-coffee.apk` — تطبيق أندرويد لمتجر جولدن يافع كوفي.
 
-```
-https://github.com/adencom/-/releases/latest/download/yafa-golden-coffee.apk
-```
+- **يُبنى تلقائياً** عبر `.github/workflows/android.yml` عند كل تعديل على ملفات المتجر،
+  ويُودَع هنا تلقائياً بنفس سير العمل.
+- **التثبيت:** افتح الملف على الجوال ← «السماح بالتثبيت من هذا المصدر» ← تثبيت.
+- **رابط بديل دائم:** https://github.com/adencom/-/releases/latest/download/yafa-golden-coffee.apk
+- **التطبيق يحمل ملفات المتجر داخله** (مجلد `android/app/src/main/assets/www`) فيعمل بدون إنترنت،
+  ويقرأ المنتجات/يرسل الطلبات إلى Supabase عند توفر الشبكة.
+- المتطلبات: أندرويد 7.0 (API 24) أو أحدث.
