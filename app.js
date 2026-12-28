@@ -1,5 +1,5 @@
 // Yafa Golden Coffee — Store Logic
-const PRODUCTS = [
+let PRODUCTS = [
   { id:1, name:"نانو لوت يافع الفاخر", en:"Yafa Nano Lot Reserve", cat:"nano", price:38, oldPrice:46, weight:"250غ", img:"assets/product-nano-lot.jpg", badge:"نانو لوت • محدود", rating:4.9, reviews:128, origin:"يافع — 2,350م", notes:"شوكولاتة داكنة • كرز مجفف • بهارات", desc:"أندر محاصيلنا من أعلى مدرجات يافع. معالجة بالتجفيف الشمسي، تحميص متوسط دقيق يبرز الحلاوة والتعقيد.", stock:14 },
   { id:2, name:"قهوة يافع المختصة — تحميص متوسط", en:"Yafa Signature Medium", cat:"roasted", price:24, oldPrice:null, weight:"250غ", img:"assets/product-roasted.jpg", badge:"الأكثر مبيعاً", rating:4.8, reviews:214, origin:"يافع — 2,100م", notes:"كراميل • تفاح أحمر • مكسرات", desc:"خلطتنا الأساسية من أرابيكا يافع 100%. متوازنة وحلوة، مثالية للفلتر والقهوة العربية.", stock:42 },
   { id:3, name:"بن يمني أخضر — للتحميص", en:"Yemen Green Beans", cat:"green", price:18, oldPrice:null, weight:"500غ", img:"assets/product-green.jpg", badge:"للمحامص", rating:4.7, reviews:56, origin:"يافع — 1,900م", notes:"أخضر خام • جاهز للتحميص", desc:"بن أخضر مختص من مزارع يافع، مجفف شمسياً. مثالي للمحامص والمهتمين بالتحميص المنزلي.", stock:30 },
@@ -221,7 +221,7 @@ function openCheckout(){
 }
 function closeCheckout(){ $('checkoutModal').classList.add('hidden'); $('checkoutModal').classList.remove('flex'); document.body.style.overflow=''; }
 
-function placeOrder(e){
+async function placeOrder(e){
   e.preventDefault();
   const t = totals();
   const order = {
@@ -232,8 +232,15 @@ function placeOrder(e){
   };
   const orders = JSON.parse(localStorage.getItem('yafa_orders')||'[]');
   orders.push(order); localStorage.setItem('yafa_orders', JSON.stringify(orders));
-  console.log('[Yafa Golden] New order:', order);
-  $('orderId').textContent = order.id;
+
+  const btn = e.target.querySelector('button[type="submit"], button.btn-gold');
+  const label = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = 'جارٍ إرسال الطلب…'; }
+
+  const code = await submitOrder(order);
+
+  if(btn){ btn.disabled = false; btn.textContent = label; }
+  $('orderId').textContent = code;
   closeCheckout();
   $('successModal').classList.remove('hidden'); $('successModal').classList.add('flex');
   cart = []; saveCart(); updateCounts(); renderCart();
@@ -258,5 +265,61 @@ function toast(msg){
   setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 2600);
 }
 
+// ─── الاتصال بقاعدة البيانات (Supabase) ───────────────────────────
+function mapDbProduct(r){
+  return {
+    id: r.id,
+    name: r.name_ar,
+    en: r.name_en || '',
+    cat: r.category,
+    price: Number(r.price),
+    oldPrice: r.old_price ? Number(r.old_price) : null,
+    weight: r.weight || '250غ',
+    img: r.image_url || 'assets/product-roasted.jpg',
+    badge: r.badge || '',
+    rating: Number(r.rating || 4.8),
+    reviews: r.reviews || 0,
+    origin: r.origin || 'يافع',
+    notes: r.notes || '',
+    desc: r.description || '',
+    stock: r.stock || 0
+  };
+}
+
+async function loadProducts(){
+  try{
+    const rows = await window.yafaApi.products();
+    if(Array.isArray(rows) && rows.length){
+      PRODUCTS = rows.map(mapDbProduct);
+      renderProducts();
+      $('dbStatus').textContent = 'متصل بقاعدة البيانات';
+    }
+  }catch(err){
+    console.warn('[Yafa] تعذر تحميل المنتجات من قاعدة البيانات، استخدام البيانات المحلية:', err.message);
+    const el = $('dbStatus'); if(el) el.textContent = 'وضع محلي';
+  }
+}
+
+async function submitOrder(order){
+  try{
+    if(!window.yafaApi) throw new Error('no_api');
+    const code = await window.yafaApi.rpc('place_order', {
+      p_customer: {
+        name: order.name, email: order.email, phone: order.phone,
+        address: order.address, country: order.country, notes: order.notes
+      },
+      p_items: order.items.map(i => ({
+        product_id: String(i.id), product_name: i.name, weight: i.weight, grind: i.grind,
+        qty: i.qty, unit_price: i.price
+      }))
+    });
+    return code ? String(code).replace(/^"|"$/g,'') : order.id;
+  }catch(err){
+    console.warn('[Yafa] تعذر حفظ الطلب في قاعدة البيانات، تم حفظه محلياً:', err.message);
+    return order.id;
+  }
+}
+
 // Init
 renderProducts(); renderCart(); updateCounts();
+if(window.yafaApi) loadProducts();
