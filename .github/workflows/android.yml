@@ -13,8 +13,6 @@ on:
       - 'icons/**'
       - 'android/**'
       - '.github/workflows/android.yml'
-    paths-ignore:
-      - 'download/**'
   workflow_dispatch:
 
 permissions:
