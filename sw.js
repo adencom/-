@@ -1,5 +1,5 @@
 /* جولدن يافع كوفي — Service Worker */
-const VERSION = 'yafa-v5';
+const VERSION = 'yafa-v9';
 const SHELL_CACHE = VERSION + '-shell';
 const MEDIA_CACHE = VERSION + '-media';
 
