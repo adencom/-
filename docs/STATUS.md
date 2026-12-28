@@ -1,0 +1,123 @@
+# حالة العمل — متجر جولدن يافع كوفي
+
+آخر تحديث: 2026-12-28 · الفرع: `arena/c17c070a-repo`
+
+هذا الملف مرجع سريع للعودة إلى العمل في أي وقت: ما تم، وأين الأشياء، وكيف تُشغَّل.
+
+---
+
+## 1) الروابط الحيّة
+
+| الوجهة | الرابط |
+|---|---|
+| المتجر | https://adencom.github.io/-/ |
+| لوحة التحكم | https://adencom.github.io/-/admin.html |
+| سياسة الخصوصية | https://adencom.github.io/-/privacy.html |
+| دليل تثبيت التطبيق | https://adencom.github.io/-/install.html |
+| تحميل APK (مباشر) | https://adencom.github.io/-/download/yafa-golden-coffee.apk |
+| رابط بديل (GitHub) | https://github.com/adencom/-/releases/latest/download/yafa-golden-coffee.apk |
+| حزمة Google Play (AAB) | https://github.com/adencom/-/releases/latest/download/yafa-golden-coffee.aab |
+| بيانات آخر بناء APK | https://adencom.github.io/-/download/apk-info.json |
+
+> ممنوع مشاركة أي رابط يبدأ بـ `*.e2b.app` — يعطي 403 «MISSING TRAFFIC ACCESS TOKEN». الروابط أعلاه فقط هي القابلة للمشاركة.
+
+---
+
+## 2) ما تم إنجازه
+
+### المتجر
+- تصميم عربي RTL فاخر (ذهبي/داكن/كريمي) بهوية شعار YGC.
+- منتجات من Supabase + سلة + مفضلة + بحث + فلاتر + فرز + تقييمات.
+- إتمام طلب يُحفظ في قاعدة البيانات (`place_order`) مع شحن 8$.
+- **صور المنتجات بأبعادها الأصلية** بدون قص (صنف `.pimg`).
+- **السعر يتبع الوزن تلقائيًا** (250غ / 500غ / 1كغ) في العرض السريع والسلة والطلبات.
+- تصميم متجاوب لا يُخفي السلة ولا يقص أزرار الفلاتر على الجوال.
+- مشاركة برابط عام صحيح (وليس رابط المعاينة).
+
+### لوحة التحكم (عربية RTL)
+- دخول بكلمة مرور بسيطة عبر دالة `admin_check` (وليس Supabase Auth).
+- إضافة/تعديل/حذف منتجات، تعديل سريع للسعر والمخزون، إدارة الطلبات وحالاتها، تغيير كلمة المرور.
+- محرر **«أسعار الأوزان»** لكل منتج (وزن + سعر + قبل الخصم).
+
+### الأداء والاعتمادية
+- **لا اعتماد على Tailwind CDN**: ملف CSS محلي مبني `assets/app.css` (≈34KB).
+- تخزين آمن (`localStorage` محمي بـ try/catch) لا يُعطّل المتجر إن مُنع.
+- Service Worker `yafa-v12` يخزّن الأصول للعمل بلا إنترنت.
+
+### تطبيق أندرويد
+- تطبيق WebView خفيف **447 كيلوبايت**، بدون أي مكتبات، صلاحية الإنترنت فقط.
+- يعرض الموقع مباشرة ← أي تعديل في المتجر يظهر فورًا بدون تحديث التطبيق.
+- شاشة «لا يوجد اتصال» + إعادة المحاولة، مشاركة أصلية، رفع ملفات، تنزيل، زر رجوع.
+- بناء تلقائي عبر GitHub Actions، وتوقيع v1/v2/v3، وإصدار `apk` دائم التحديث.
+- **يُعاد بناء التطبيق فقط عند تغيّر `android/**`** — لا إصدارات جديدة عند تعديل المنتجات.
+
+---
+
+## 3) حالة قاعدة البيانات (Supabase)
+
+المشروع: `axxlpehptrdxcnebljjf`
+
+- الجداول: `products`, `orders`, `order_items` — **RLS مُفعّل على الثلاثة**.
+- عمود `weight_prices jsonb` في `products` (افتراضي `[]` = حساب تلقائي)، مطبَّق فعليًا.
+- RPCs: `admin_check`, `admin_products`, `admin_save_product`, `admin_delete_product`, `admin_orders`, `admin_update_order_status`, `admin_set_password`, `place_order`.
+- ملفات المرجع في المستودع: `supabase/schema.sql`, `supabase/admin.sql`, و`supabase/migrations/2026-12-28-weight-prices.sql`.
+
+---
+
+## 4) بنية الملفات المهمة
+
+```
+index.html                 المتجر
+admin.html / admin.js      لوحة التحكم
+app.js                     منطق المتجر (السلة، العرض السريع، الأوزان)
+store-config.js            مفتاح Supabase العام + yafaApi
+pwa.js / sw.js             التثبيت والتخزين المؤقت (yafa-v12)
+install.html               دليل تثبيت التطبيق
+privacy.html               سياسة الخصوصية
+assets/app.css             CSS مبني من Tailwind (لا تعدّله يدويًا)
+tools/input.css            المصدر: تنسيقات مخصصة (صورة .pimg، إلخ)
+tools/tailwind.config.js   إعداد البناء (content + الألوان)
+android/                   مشروع أندرويد (MainActivity واحد)
+download/                  ملف APK المنشور + apk-info.json
+.github/workflows/         android.yml (بناء APK) · pages.yml (النشر)
+docs/google-play.md        خطوات النشر على Google Play
+```
+
+---
+
+## 5) أوامر العمل
+
+```bash
+# تشغيل محلي
+python3 serve.py 8000        # ثم http://127.0.0.1:8000
+
+# إعادة بناء CSS بعد أي تعديل في tools/input.css أو أصناف جديدة في HTML/JS
+npx tailwindcss@3.4.17 -c tools/tailwind.config.js -i tools/input.css -o assets/app.css --minify
+
+# فحص سريع للصياغة
+for f in app.js admin.js pwa.js store-config.js sw.js; do node --check $f; done
+
+# بناء APK يدويًا (بدون انتظار GitHub)
+gh workflow run android.yml
+```
+
+كل تعديل يُدفع إلى الفرع → ينشر الموقع تلقائيًا على Pages.
+
+---
+
+## 6) نقاط تحتاج انتباهًا
+
+- **كلمة مرور اللوحة** محفوظة كتجزئة (hash) في قاعدة البيانات وتُغيَّر من داخل اللوحة. لا تُكتب في الكود أو في هذا الملف.
+- **تحديث التطبيق**: التطبيق لا يحتاج تحديثًا لتغييرات المتجر. لتحديث التطبيق نفسه: إلغاء تثبيت القديم ثم تثبيت الجديد (أجهزة Vivo ترفض التحديث فوق القديم).
+- **مفتاح التوقيع** في `android/keystore/` مع كلمة مروره في `android/keystore.properties` — لا تفقده، وإلا لن تقبل Google Play أي تحديث لاحق.
+- **الصور**: المقاسات الحالية 832×1248 و1248×832؛ يُفضّل ضغط أي صورة جديدة قبل رفعها.
+
+---
+
+## 7) أفكار للمرة القادمة
+
+- إضافة منتجات وأسعارها الحقيقية + صور فوتوغرافية خاصة بالمحصول.
+- نشر التطبيق على Google Play (الخطوات في `docs/google-play.md`، الحزمة AAB جاهزة).
+- تقارير مبيعات في اللوحة (المبيعات حسب المنتج موجودة مبدئيًا في `admin.js`).
+- إشعار واتساب/بريد عند وصول طلب جديد.
+- كوبونات خصم وشحن مجاني بشرط مبلغ.
