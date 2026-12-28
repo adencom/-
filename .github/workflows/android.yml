@@ -64,13 +64,21 @@ jobs:
           echo "--- معلومات الحزمة ---"
           ("$BT/aapt2" dump badging dist/yafa-golden-coffee.apk 2>/dev/null || "$BT/aapt" dump badging dist/yafa-golden-coffee.apk 2>/dev/null) | tee .ci/badging.txt || true
 
+      - name: اسم ملف يتضمن الإصدار (لتفادي تثبيت ملف قديم)
+        run: |
+          V=$(grep -o "versionName='[^']*'" .ci/badging.txt | head -1 | cut -d"'" -f2)
+          echo "YAFA_VERSION=$V" >> $GITHUB_ENV
+          cp dist/yafa-golden-coffee.apk "dist/yafa-golden-coffee-$V.apk"
+          cp dist/yafa-golden-coffee.aab "dist/yafa-golden-coffee-$V.aab"
+          ls -lh dist
+
       - name: رفع الملفات كأثر (Artifact)
         uses: actions/upload-artifact@v4
         with:
           name: yafa-golden-coffee-build
           path: |
-            dist/yafa-golden-coffee.apk
-            dist/yafa-golden-coffee.aab
+            dist/*.apk
+            dist/*.aab
           retention-days: 90
 
       - name: إيداع ملف APK في المستودع
@@ -95,7 +103,9 @@ jobs:
           body: |
             أحدث نسخة من تطبيق أندرويد لمتجر جولدن يافع كوفي.
 
-            **التحميل:** `yafa-golden-coffee.apk`
+            **الإصدار:** `${{ env.YAFA_VERSION }}`
+
+            **التحميل:** `yafa-golden-coffee.apk` (الرابط الدائم) أو `yafa-golden-coffee-${{ env.YAFA_VERSION }}.apk` (نسخة مرقّمة)
             **حزمة Google Play:** `yafa-golden-coffee.aab`
 
             **التثبيت:** افتح الملف على الجوال ← السماح بالتثبيت من هذا المصدر ← تثبيت.
@@ -103,5 +113,7 @@ jobs:
           files: |
             dist/yafa-golden-coffee.apk
             dist/yafa-golden-coffee.aab
+            dist/yafa-golden-coffee-${{ env.YAFA_VERSION }}.apk
+            dist/yafa-golden-coffee-${{ env.YAFA_VERSION }}.aab
           make_latest: true
           overwrite_files: true

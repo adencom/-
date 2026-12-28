@@ -133,6 +133,17 @@ function totals(){
   return { sub, ship, total: sub+ship };
 }
 
+/* شارة إصدار التطبيق — تظهر داخل تطبيق أندرويد فقط */
+(function showAppVersion(){
+  try {
+    if (window.YafaApp && window.YafaApp.version) {
+      var v = window.YafaApp.version();
+      var el = document.getElementById('appVersion');
+      if (v && el) { el.textContent = 'الإصدار ' + v; el.classList.remove('hidden'); }
+    }
+  } catch (e) {}
+})();
+
 function updateCounts(){
   const count = cart.reduce((s,c)=>s+c.qty,0);
   $('cartCount').textContent = count;
