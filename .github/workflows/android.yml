@@ -60,7 +60,9 @@ jobs:
           echo "--- التحقق من التوقيع ---"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           mkdir -p .ci
-          "$BT/apksigner" verify --print-certs dist/yafa-golden-coffee.apk | tee .ci/sign.txt || true
+          "$BT/apksigner" verify -v --print-certs dist/yafa-golden-coffee.apk | tee .ci/sign.txt || true
+          echo "--- معلومات الحزمة ---"
+          ("$BT/aapt2" dump badging dist/yafa-golden-coffee.apk 2>/dev/null || "$BT/aapt" dump badging dist/yafa-golden-coffee.apk 2>/dev/null) | tee .ci/badging.txt || true
 
       - name: رفع الملفات كأثر (Artifact)
         uses: actions/upload-artifact@v4
@@ -77,7 +79,7 @@ jobs:
           git config user.email "bot@users.noreply.github.com"
           mkdir -p download
           cp dist/yafa-golden-coffee.apk download/yafa-golden-coffee.apk
-          git add download/yafa-golden-coffee.apk .ci/sign.txt
+          git add download/yafa-golden-coffee.apk .ci/sign.txt .ci/badging.txt
           if git diff --cached --quiet; then
             echo "لا يوجد تغيير في ملف APK"
           else
