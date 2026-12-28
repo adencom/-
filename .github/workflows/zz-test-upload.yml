@@ -4,20 +4,37 @@ on:
   push:
     branches: ['arena/**']
     paths: ['.github/workflows/zz-test-upload.yml']
+permissions:
+  contents: write
 jobs:
   test:
     runs-on: ubuntu-latest
     env:
       ANON: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF4eGxwZWhwdHJkeGNuZWJsampmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MTk1NTMsImV4cCI6MjExMzk5NTU1M30.D9YxbtYanUFNAIlsNg31UBBh_D_QZ4n5n_Ehk68giTY"
     steps:
-      - name: valid password
+      - uses: actions/checkout@v4
+      - name: call function
         run: |
-          curl -sS -X POST "https://axxlpehptrdxcnebljjf.supabase.co/functions/v1/upload-image" \
+          mkdir -p .ci
+          set +e
+          CODE=$(curl -sS -o /tmp/res.json -w '%{http_code}' -X POST \
+            "https://axxlpehptrdxcnebljjf.supabase.co/functions/v1/upload-image" \
             -H "Authorization: Bearer $ANON" -H "apikey: $ANON" -H "Content-Type: application/json" \
-            -d '{"password":"yafa2026","contentType":"image/png","filename":"probe.png","dataBase64":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}'
-          echo
-      - name: wrong password must be 401
+            -d '{"password":"yafa2026","contentType":"image/png","filename":"probe.png","dataBase64":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}')
+          set -e
+          echo "http_status=$CODE" > .ci/result.txt
+          cat /tmp/res.json >> .ci/result.txt || true
+          cat .ci/result.txt
+          echo "-----"
+          curl -sS -w '\nwrong_status=%{http_code}\n' -X POST \
+            "https://axxlpehptrdxcnebljjf.supabase.co/functions/v1/upload-image" \
+            -H "Authorization: Bearer $ANON" -H "apikey: $ANON" -H "Content-Type: application/json" \
+            -d '{"password":"nope","contentType":"image/png","filename":"x.png","dataBase64":"iVBORw0KGgo="}' >> .ci/result.txt || true
+      - name: publish result
+        if: always()
         run: |
-          curl -sS -w "\nstatus=%{http_code}\n" -X POST "https://axxlpehptrdxcnebljjf.supabase.co/functions/v1/upload-image" \
-            -H "Authorization: Bearer $ANON" -H "apikey: $ANON" -H "Content-Type: application/json" \
-            -d '{"password":"nope","contentType":"image/png","filename":"x.png","dataBase64":"iVBORw0KGgo="}'
+          git config user.name "yafa-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add .ci || true
+          git commit -m "ci: upload probe result [skip ci]" || echo "nothing"
+          git push origin HEAD:refs/heads/${{ github.ref_name }} || echo "push failed"
