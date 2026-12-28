@@ -2,25 +2,55 @@ plugins {
     id 'com.android.application'
 }
 
+// مفتاح التوقيع الثابت (Upload key) — يضمن أن كل التحديثات تُثبَّت فوق بعضها
+def keystoreFile = rootProject.file('keystore.properties')
+def keystore = new Properties()
+if (keystoreFile.exists()) {
+    keystore.load(new FileInputStream(keystoreFile))
+}
+
+// رقم الإصدار يتزايد تلقائياً مع كل بناء (مطلوب لتثبيت التحديثات ولـ Google Play)
+def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: keystore.getProperty('versionCode', '1')).toInteger()
+
 android {
     namespace 'com.yafagolden.store'
-    compileSdk 34
+    compileSdk 35
 
     defaultConfig {
-        applicationId "com.yafagolden.store"
-        minSdk 24
-        targetSdk 34
-        versionCode 1
-        versionName "1.0.0"
+        // معرّف جديد لتفادي أي تعارض مع نسخ سابقة عالقة على الجهاز
+        applicationId "com.yafagolden.coffee"
+        minSdk 21
+        targetSdk 35
+        versionCode buildNumber
+        versionName "1.0." + buildNumber
         resourceConfigurations += ['ar', 'en']
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile rootProject.file(keystore.getProperty('storeFile'))
+                storeType keystore.getProperty('storeType', 'PKCS12')
+                storePassword keystore.getProperty('storePassword')
+                keyAlias keystore.getProperty('keyAlias')
+                keyPassword keystore.getProperty('keyPassword')
+                // تفعيل كل مخططات التوقيع لضمان التثبيت على أوسع نطاق من الأجهزة
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
             shrinkResources false
-            // التوقيع بمفتاح debug لتمكين التثبيت المباشر (Sideload)
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
+        }
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
         }
     }
 
@@ -32,8 +62,15 @@ android {
     packagingOptions {
         resources.excludes += ['META-INF/*.kotlin_module']
     }
+
+    // حزمة Play (AAB) — بدون تقسيم اللغات حتى تبقى العربية دائماً
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 }
 
 dependencies {
-    implementation 'androidx.webkit:webkit:1.11.0'
+    // لا توجد أي مكتبات خارجية — تطبيق WebView خفيف بأقل اعتماديات ممكنة
 }

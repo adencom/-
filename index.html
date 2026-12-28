@@ -7,15 +7,15 @@
 <meta name="description" content="متجر جولدن يافع كوفي - قهوة يمنية مختصة من يافع، من البذرة إلى الكوب. نانو لوت، محمص، بن أخضر.">
 <!-- ═══ مشاركة الروابط (Open Graph / Twitter) ═══
      🔗 عند ربط دومين نهائي: استبدل https://8000-ibwm3iurs0koklqq4v1qc.e2b.app بدومينك في كل الوسوم أدناه + canonical -->
-<link rel="canonical" href="https://8000-ibwm3iurs0koklqq4v1qc.e2b.app/">
+<link rel="canonical" href="https://adencom.github.io/-/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="جولدن يافع كوفي">
 <meta property="og:locale" content="ar_YE">
 <meta property="og:title" content="جولدن يافع كوفي — القهوة المختصة اليمنية">
 <meta property="og:description" content="قهوة يمنية مختصة من مدرجات يافع — من البذرة إلى الكوب. نانو لوت، محمص، بن أخضر، قهوة عربية وهدايا. توصيل من عدن إلى العالم.">
-<meta property="og:url" content="https://8000-ibwm3iurs0koklqq4v1qc.e2b.app/">
-<meta property="og:image" content="https://8000-ibwm3iurs0koklqq4v1qc.e2b.app/assets/og-image.jpg">
-<meta property="og:image:secure_url" content="https://8000-ibwm3iurs0koklqq4v1qc.e2b.app/assets/og-image.jpg">
+<meta property="og:url" content="https://adencom.github.io/-/">
+<meta property="og:image" content="https://adencom.github.io/-/assets/og-image.jpg">
+<meta property="og:image:secure_url" content="https://adencom.github.io/-/assets/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,7 +23,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="جولدن يافع كوفي — القهوة المختصة اليمنية">
 <meta name="twitter:description" content="قهوة يمنية مختصة من مدرجات يافع — من البذرة إلى الكوب.">
-<meta name="twitter:image" content="https://8000-ibwm3iurs0koklqq4v1qc.e2b.app/assets/og-image.jpg">
+<meta name="twitter:image" content="https://adencom.github.io/-/assets/og-image.jpg">
 <meta name="theme-color" content="#0F0D0A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -36,33 +36,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700;800;900&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = {
-  theme: {
-    extend: {
-      colors: {
-        ink: '#0F0D0A',
-        coal: '#1A1510',
-        cream: '#F7F1E6',
-        sand: '#EDE3D0',
-        gold: '#C9A86A',
-        golddark: '#A88A4F',
-        goldlight: '#E8D5A8',
-        coffee: '#2B1D12',
-        terracotta: '#8C5A2B'
-      },
-      fontFamily: {
-        sans: ['Tajawal','Cairo','sans-serif'],
-        serif: ['Amiri','serif']
-      }
-    }
-  }
-}
-</script>
+<link rel="stylesheet" href="assets/app.css?v=2">
 <style>
   *{ -webkit-tap-highlight-color: transparent; }
   html{ scroll-behavior:smooth; }
+  html, body{ max-width:100%; overflow-x:hidden; overscroll-behavior-x:none; }
   body{ font-family:'Tajawal',sans-serif; background:#F7F1E6; color:#1A1510; }
   .font-serif-ar{ font-family:'Amiri',serif; }
   .gold-grad{ background: linear-gradient(135deg,#C9A86A 0%, #E8D5A8 50%, #A88A4F 100%); }
@@ -124,14 +102,14 @@ tailwind.config = {
 <!-- Header -->
 <header class="sticky top-0 z-40 bg-cream/95 backdrop-blur-xl shadow-[0_8px_28px_-16px_rgba(43,29,18,.55)]">
   <div class="max-w-7xl mx-auto px-4 lg:px-8">
-    <div class="flex items-center justify-between h-[78px] lg:h-[86px]">
+    <div class="flex items-center justify-between gap-2 h-[68px] sm:h-[78px] lg:h-[86px]">
       <!-- Logo -->
-      <a href="#home" class="flex items-center gap-3 shrink-0 group">
+      <a href="#home" class="flex items-center gap-2.5 sm:gap-3 shrink-0 group min-w-0">
         <img src="assets/logo.png" alt="جولدن يافع كوفي" width="52" height="52"
-             class="w-12 h-12 lg:w-[54px] lg:h-[54px] rounded-full object-cover shadow-[0_6px_18px_-8px_rgba(43,29,18,.6)] group-hover:scale-[1.04] transition-transform">
+             class="w-10 h-10 sm:w-12 sm:h-12 lg:w-[54px] lg:h-[54px] shrink-0 rounded-full object-cover shadow-[0_6px_18px_-8px_rgba(43,29,18,.6)] group-hover:scale-[1.04] transition-transform">
         <div class="leading-tight">
-          <p class="font-black text-[20px] lg:text-[23px] tracking-tight">جولدن يافع <span class="gold-text">كوفي</span></p>
-          <p class="text-[10px] lg:text-[11px] text-coffee/65 font-bold tracking-[0.16em]">YAFA GOLDEN COFFEE • EST. 2019</p>
+          <p class="font-black text-[16px] min-[400px]:text-[18px] lg:text-[23px] tracking-tight whitespace-nowrap">جولدن يافع <span class="gold-text">كوفي</span></p>
+          <p class="hidden min-[430px]:block text-[9px] lg:text-[11px] text-coffee/65 font-bold tracking-[0.16em] whitespace-nowrap">YAFA GOLDEN COFFEE • EST. 2019</p>
         </div>
       </a>
       <!-- Nav -->
@@ -144,27 +122,27 @@ tailwind.config = {
         <a href="#contact" class="relative py-1 hover:text-golddark transition after:absolute after:bottom-0 after:right-0 after:h-[2px] after:w-0 after:bg-gold after:transition-all hover:after:w-full">تواصل</a>
       </nav>
       <!-- Actions -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
         <a href="download/yafa-golden-coffee.apk" download onclick="downloadApk(event)" class="js-apk-only hidden md:flex items-center gap-2 px-3.5 py-2 rounded-full border border-gold/50 text-[13px] font-black hover:bg-ink hover:text-cream transition" title="تحميل تطبيق أندرويد">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
           <span>تحميل APK</span>
         </a>
-        <button onclick="shareStore()" class="w-10 h-10 rounded-full hover:bg-sand flex items-center justify-center transition" aria-label="مشاركة المتجر">
+        <button onclick="shareStore()" class="hidden min-[470px]:flex w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-sand items-center justify-center transition" aria-label="مشاركة المتجر">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></svg>
         </button>
-        <button onclick="toggleSearch()" class="w-10 h-10 rounded-full hover:bg-sand flex items-center justify-center transition" aria-label="بحث">
+        <button onclick="toggleSearch()" class="hidden min-[430px]:flex w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-sand items-center justify-center transition" aria-label="بحث">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         </button>
-        <button onclick="toggleWishlistView()" class="relative w-10 h-10 rounded-full hover:bg-sand flex items-center justify-center transition" aria-label="المفضلة">
+        <button onclick="toggleWishlistView()" class="hidden min-[430px]:flex relative w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-sand items-center justify-center transition" aria-label="المفضلة">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
           <span id="wishlistCount" class="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-ink text-cream text-[11px] font-bold flex items-center justify-center hidden">0</span>
         </button>
-        <button onclick="openCart()" class="relative flex items-center gap-2 bg-ink text-cream pl-4 pr-3 py-2.5 rounded-full font-bold text-sm hover:bg-coffee transition">
+        <button onclick="openCart()" class="relative flex items-center gap-1.5 sm:gap-2 shrink-0 bg-ink text-cream pl-2.5 pr-2 sm:pl-4 sm:pr-3 py-2 sm:py-2.5 rounded-full font-bold text-[13px] sm:text-sm hover:bg-coffee transition" aria-label="سلة الشراء">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 7h15l-1.5 9h-12z"/><path d="M6 7L5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
           <span class="hidden sm:inline">السلة</span>
-          <span id="cartCount" class="w-6 h-6 rounded-full gold-grad text-ink text-xs font-black flex items-center justify-center">0</span>
+          <span id="cartCount" class="w-5 h-5 sm:w-6 sm:h-6 rounded-full gold-grad text-ink text-[11px] sm:text-xs font-black flex items-center justify-center">0</span>
         </button>
-        <button onclick="toggleMobileMenu()" class="lg:hidden w-10 h-10 rounded-full hover:bg-sand flex items-center justify-center">
+        <button onclick="toggleMobileMenu()" class="lg:hidden w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full hover:bg-sand flex items-center justify-center">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
       </div>
@@ -184,6 +162,8 @@ tailwind.config = {
         <a href="#story" onclick="toggleMobileMenu()" class="py-2.5 px-3 rounded-xl hover:bg-sand">قصتنا</a>
         <a href="#values" onclick="toggleMobileMenu()" class="py-2.5 px-3 rounded-xl hover:bg-sand">قيمنا</a>
         <a href="#contact" onclick="toggleMobileMenu()" class="py-2.5 px-3 rounded-xl hover:bg-sand">تواصل معنا</a>
+        <button onclick="toggleMobileMenu(); toggleSearch()" class="text-right py-2.5 px-3 rounded-xl hover:bg-sand">🔍 بحث في المتجر</button>
+        <button onclick="toggleMobileMenu(); toggleWishlistView()" class="text-right py-2.5 px-3 rounded-xl hover:bg-sand">♥ المفضلة (<span id="wishlistCount2">0</span>)</button>
         <button onclick="toggleMobileMenu(); shareStore()" class="text-right py-2.5 px-3 rounded-xl hover:bg-sand">🔗 مشاركة المتجر</button>
         <a href="download/yafa-golden-coffee.apk" download onclick="downloadApk(event)" class="js-apk-only text-right py-2.5 px-3 rounded-xl hover:bg-sand">⬇️ تحميل تطبيق أندرويد (APK)</a>
       </nav>
@@ -481,7 +461,7 @@ tailwind.config = {
     </div>
     <div class="pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-cream/50">
       <p>© 2026 جولدن يافع كوفي — يافع جولدن كوفي للتجارة والتصدير. سجل تجاري 16605.</p>
-      <div class="flex items-center gap-4 flex-wrap justify-center"><button onclick="shareStore()" class="hover:text-gold transition font-bold">🔗 مشاركة المتجر</button><span class="w-px h-3 bg-white/20"></span><a href="download/yafa-golden-coffee.apk" download onclick="downloadApk(event)" class="js-apk-only hover:text-gold transition font-bold">⬇️ تحميل تطبيق أندرويد (APK)</a><span class="w-px h-3 bg-white/20"></span><a href="admin.html" class="hover:text-gold transition">لوحة التحكم</a><p>صُنع بحب في يافع، اليمن 🇾🇪</p></div>
+      <div class="flex items-center gap-4 flex-wrap justify-center"><button onclick="shareStore()" class="hover:text-gold transition font-bold">🔗 مشاركة المتجر</button><span class="w-px h-3 bg-white/20"></span><a href="download/yafa-golden-coffee.apk" download onclick="downloadApk(event)" class="js-apk-only hover:text-gold transition font-bold">⬇️ تحميل تطبيق أندرويد (APK)</a><span class="w-px h-3 bg-white/20"></span><a href="privacy.html" class="hover:text-gold transition font-bold">سياسة الخصوصية</a><span class="w-px h-3 bg-white/20"></span><a href="install.html" class="hover:text-gold transition font-bold">دليل التثبيت</a><span class="w-px h-3 bg-white/20"></span><a href="admin.html" class="hover:text-gold transition">لوحة التحكم</a><p>صُنع بحب في يافع، اليمن 🇾🇪</p><span id="appVersion" class="hidden px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold"></span></div>
     </div>
   </div>
 </footer>
@@ -612,8 +592,8 @@ tailwind.config = {
 <!-- Toast -->
 <div id="toastWrap" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
 
-<script src="store-config.js?v=9"></script>
-<script src="app.js?v=9"></script>
-<script src="pwa.js?v=9"></script>
+<script src="store-config.js?v=11"></script>
+<script src="app.js?v=15"></script>
+<script src="pwa.js?v=11"></script>
 </body>
 </html>

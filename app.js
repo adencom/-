@@ -10,8 +10,23 @@ let PRODUCTS = [
   { id:8, name:"موكا التراثية — يافع", en:"Yafa Heritage Mocha", cat:"qahwa", price:28, oldPrice:null, weight:"250غ", img:"assets/product-roasted.jpg", badge:"موكا", rating:4.8, reviews:112, origin:"يافع — إرث موكا", notes:"شوكولاتة • نبيذ • تراب", desc:"على طريقة موكا التاريخية: قهوة عميقة، شوكولاتية، بلمسة نبيذية خفيفة لا تُنسى.", stock:18 },
 ];
 
-let cart = JSON.parse(localStorage.getItem('yafa_cart') || '[]');
-let wishlist = JSON.parse(localStorage.getItem('yafa_wishlist') || '[]');
+/* ── تخزين آمن: بعض الأجهزة/الأوضاع تمنع localStorage وقد تُعطّل المتجر ── */
+const yafaStore = (() => {
+  try {
+    const t = '__yafa_test__';
+    localStorage.setItem(t, '1'); localStorage.removeItem(t);
+    return localStorage;
+  } catch (e) {
+    const mem = {};
+    return { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+  }
+})();
+function yafaRead(key, fallback) {
+  try { const raw = yafaStore.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+}
+
+let cart = yafaRead('yafa_cart', []);
+let wishlist = yafaRead('yafa_wishlist', []);
 let activeFilter = 'all';
 let searchQuery = '';
 let sortMode = 'featured';
@@ -19,8 +34,8 @@ let sortMode = 'featured';
 const fmt = n => '$' + n.toFixed(2);
 const $ = id => document.getElementById(id);
 
-function saveCart(){ localStorage.setItem('yafa_cart', JSON.stringify(cart)); }
-function saveWishlist(){ localStorage.setItem('yafa_wishlist', JSON.stringify(wishlist)); }
+function saveCart(){ try{ yafaStore.setItem('yafa_cart', JSON.stringify(cart)); }catch(e){} }
+function saveWishlist(){ try{ yafaStore.setItem('yafa_wishlist', JSON.stringify(wishlist)); }catch(e){} }
 
 function getFiltered(){
   let list = PRODUCTS.filter(p => (activeFilter==='all' || p.cat===activeFilter) && (p.name.includes(searchQuery) || p.en.toLowerCase().includes(searchQuery.toLowerCase()) || p.notes.includes(searchQuery)));
@@ -133,6 +148,17 @@ function totals(){
   return { sub, ship, total: sub+ship };
 }
 
+/* شارة إصدار التطبيق — تظهر داخل تطبيق أندرويد فقط */
+(function showAppVersion(){
+  try {
+    if (window.YafaApp && window.YafaApp.version) {
+      var v = window.YafaApp.version();
+      var el = document.getElementById('appVersion');
+      if (v && el) { el.textContent = 'الإصدار ' + v; el.classList.remove('hidden'); }
+    }
+  } catch (e) {}
+})();
+
 function updateCounts(){
   const count = cart.reduce((s,c)=>s+c.qty,0);
   $('cartCount').textContent = count;
@@ -140,6 +166,8 @@ function updateCounts(){
   const wc = $('wishlistCount');
   wc.textContent = wishlist.length;
   wc.classList.toggle('hidden', wishlist.length===0);
+  const wc2 = $('wishlistCount2');
+  if (wc2) wc2.textContent = wishlist.length;
 }
 
 function renderCart(){
@@ -229,8 +257,8 @@ async function placeOrder(e){
     address: $('coAddress').value, country: $('coCountry').value, notes: $('coNotes').value,
     items: cart, subtotal: t.sub, shipping: t.ship, total: t.total, date: new Date().toISOString()
   };
-  const orders = JSON.parse(localStorage.getItem('yafa_orders')||'[]');
-  orders.push(order); localStorage.setItem('yafa_orders', JSON.stringify(orders));
+  const orders = yafaRead('yafa_orders', []);
+  orders.push(order); try{ yafaStore.setItem('yafa_orders', JSON.stringify(orders)); }catch(e){}
 
   const btn = e.target.querySelector('button[type="submit"], button.btn-gold');
   const label = btn ? btn.textContent : '';
@@ -250,8 +278,8 @@ function closeSuccess(){ $('successModal').classList.add('hidden'); $('successMo
 function subscribe(e){
   e.preventDefault();
   const email = $('newsletterEmail').value;
-  const subs = JSON.parse(localStorage.getItem('yafa_newsletter')||'[]');
-  subs.push({email, date:new Date().toISOString()}); localStorage.setItem('yafa_newsletter', JSON.stringify(subs));
+  const subs = yafaRead('yafa_newsletter', []);
+  subs.push({email, date:new Date().toISOString()}); try{ yafaStore.setItem('yafa_newsletter', JSON.stringify(subs)); }catch(e){}
   toast('تم الاشتراك بنجاح! أهلاً بك في عائلة يافع ☕');
   $('newsletterEmail').value='';
 }

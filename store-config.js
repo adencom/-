@@ -46,7 +46,7 @@ window.yafaApi = {
      'https://yafagolden.com/'  أو  'https://adencom.github.io/-/')
    إن تُرك فارغاً: نستخدم الدومين الحالي فقط إذا كان домен منشوراً حقيقياً. */
 (function () {
-  var STORE_PUBLIC_URL = ''; // ← الرابط الدائم (اتركه فارغاً حتى النشر)
+  var STORE_PUBLIC_URL = 'https://adencom.github.io/-/'; // ← الرابط العام الدائم (GitHub Pages)
 
   function host() { return location.hostname || ''; }
 

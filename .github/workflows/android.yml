@@ -5,7 +5,9 @@ on:
     branches: [main, 'arena/**']
     paths:
       - 'index.html'
+      - 'privacy.html'
       - 'app.js'
+      - 'admin.js'
       - 'store-config.js'
       - 'pwa.js'
       - 'manifest.webmanifest'
@@ -17,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   apk:
@@ -35,31 +38,42 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.9'
 
-      - name: نسخ ملفات المتجر داخل التطبيق
-        run: |
-          rm -rf android/app/src/main/assets/www
-          mkdir -p android/app/src/main/assets/www
-          cp -r index.html app.js store-config.js pwa.js manifest.webmanifest \
-                assets icons android/app/src/main/assets/www/
-          du -sh android/app/src/main/assets/www
-
-      - name: Build APK
+      - name: Build APK + AAB
         working-directory: android
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle assembleRelease bundleRelease --no-daemon --stacktrace
 
-      - name: تجهيز ملف التحميل
+      - name: تجهيز الملفات + التحقق من الحزمة
         run: |
-          mkdir -p dist
+          mkdir -p dist .ci
           cp android/app/build/outputs/apk/release/app-release.apk dist/yafa-golden-coffee.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab dist/yafa-golden-coffee.aab
           ls -lh dist
 
-      - name: رفع الملف كأثر (Artifact)
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify -v --print-certs dist/yafa-golden-coffee.apk | tee .ci/sign.txt || true
+          ("$BT/aapt2" dump badging dist/yafa-golden-coffee.apk 2>/dev/null \
+            || "$BT/aapt" dump badging dist/yafa-golden-coffee.apk 2>/dev/null) | tee .ci/badging.txt || true
+
+          V=$(grep -o "versionName='[^']*'" .ci/badging.txt | head -1 | cut -d"'" -f2)
+          echo "YAFA_VERSION=$V" >> $GITHUB_ENV
+          cp dist/yafa-golden-coffee.apk "dist/yafa-golden-coffee-$V.apk"
+          cp dist/yafa-golden-coffee.aab "dist/yafa-golden-coffee-$V.aab"
+
+          SHA=$(sha256sum dist/yafa-golden-coffee.apk | cut -d' ' -f1)
+          SIZE=$(stat -c%s dist/yafa-golden-coffee.apk)
+          mkdir -p download
+          printf '{"version":"%s","size":%s,"sha256":"%s","updated":"%s"}\n' "$V" "$SIZE" "$SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > download/apk-info.json
+          cat download/apk-info.json
+
+      - name: رفع الملفات كأثر (Artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: yafa-golden-coffee-apk
-          path: dist/yafa-golden-coffee.apk
+          name: yafa-golden-coffee-build
+          path: |
+            dist/*.apk
+            dist/*.aab
           retention-days: 90
 
       - name: إيداع ملف APK في المستودع
@@ -68,13 +82,24 @@ jobs:
           git config user.email "bot@users.noreply.github.com"
           mkdir -p download
           cp dist/yafa-golden-coffee.apk download/yafa-golden-coffee.apk
-          git add download/yafa-golden-coffee.apk
+          git add download/yafa-golden-coffee.apk download/apk-info.json .ci/sign.txt .ci/badging.txt
           if git diff --cached --quiet; then
             echo "لا يوجد تغيير في ملف APK"
           else
-            git commit -m "chore(apk): تحديث ملف التطبيق [skip ci]"
+            git commit -m "chore(apk): تحديث ملف التطبيق"
             git push origin HEAD:refs/heads/${{ github.ref_name }}
           fi
+
+      - name: إعادة نشر الموقع (حتى يتحدث ملف APK على الرابط المباشر)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -s -o /dev/null -w "%{http_code}\n" -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/pages.yml/dispatches" \
+            -d '{"ref":"${{ github.ref_name }}"}'
 
       - name: نشر الإصدار (رابط تحميل دائم)
         uses: softprops/action-gh-release@v2
@@ -84,8 +109,16 @@ jobs:
           body: |
             أحدث نسخة من تطبيق أندرويد لمتجر جولدن يافع كوفي.
 
+            **الإصدار:** `${{ env.YAFA_VERSION }}`
+
             **التحميل:** `yafa-golden-coffee.apk`
-            **التثبيت:** افتح الملف على الجوال ← السماح بالتثبيت من مصادر غير معروفة ← تثبيت.
-          files: dist/yafa-golden-coffee.apk
+            **حزمة Google Play:** `yafa-golden-coffee.aab`
+
+            التطبيق خفيف (يعرض المتجر مباشرة) ولا يحتوي مكتبات خارجية.
+          files: |
+            dist/yafa-golden-coffee.apk
+            dist/yafa-golden-coffee.aab
+            dist/yafa-golden-coffee-${{ env.YAFA_VERSION }}.apk
+            dist/yafa-golden-coffee-${{ env.YAFA_VERSION }}.aab
           make_latest: true
           overwrite_files: true
