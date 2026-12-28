@@ -260,26 +260,37 @@ const SHARE_TITLE = 'جولدن يافع كوفي — القهوة المختص�
 const SHARE_TEXT  = 'قهوة يمنية مختصة من مدرجات يافع… من البذرة إلى الكوب ☕';
 
 function storeShareUrl(){
-  // رابط موثوق: الدومين الحالي إن كان منشوراً، وإلا الرابط الاحتياطي
+  // لا نشارك أبداً رابط معاينة محمي (‎*.e2b.app‎) لأنه يرجع 403 للأجهزة الأخرى
   if (window.yafaStoreUrl) return window.yafaStoreUrl();
   const canon = document.querySelector('link[rel="canonical"]');
-  return (canon && canon.href) ? canon.href : (location.origin + '/');
+  if (canon && canon.href) return canon.href;
+  return location.origin + '/';
 }
 
 function shareStore(){
   const url = storeShareUrl();
   const input = $('shareLink');
-  input.value = url;
+  const warn = $('shareWarn');
+  const quick = $('shareQuick');
+
+  input.value = url || 'لم يُنشر المتجر بعد';
+  const hasUrl = !!url;
+  if (warn) warn.classList.toggle('hidden', hasUrl);
+  if (quick) quick.classList.toggle('opacity-40', !hasUrl);
+  if ($('copyShareBtn')) $('copyShareBtn').disabled = !hasUrl;
+  if ($('shNative')) $('shNative').style.display = (navigator.share && hasUrl) ? '' : 'none';
 
   const enc = encodeURIComponent;
   const text = SHARE_TEXT + '\n' + url;
+  if (!hasUrl) {
+    ['shWa','shTg','shX','shFb','shMail'].forEach(id => { const el = $(id); if (el) el.removeAttribute('href'); });
+  } else {
   if ($('shWa')) $('shWa').href = 'https://wa.me/?text=' + enc(text);
   if ($('shTg')) $('shTg').href = 'https://t.me/share/url?url=' + enc(url) + '&text=' + enc(SHARE_TEXT);
   if ($('shX'))  $('shX').href  = 'https://twitter.com/intent/tweet?url=' + enc(url) + '&text=' + enc(SHARE_TEXT);
   if ($('shFb')) $('shFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + enc(url);
   if ($('shMail')) $('shMail').href = 'mailto:?subject=' + enc(SHARE_TITLE) + '&body=' + enc(text);
-  if ($('shNative')) $('shNative').style.display = navigator.share ? '' : 'none';
-
+  }
   $('shareHint').classList.add('hidden');
   $('shareModal').classList.remove('hidden');
   $('shareModal').classList.add('flex');
@@ -298,6 +309,10 @@ function closeShare(){
 function copyShareLink(){
   const input = $('shareLink');
   const url = input.value;
+  if (!url || !storeShareUrl()) {
+    toast('لا يوجد رابط دائم بعد — انشر المتجر أولاً', true);
+    return;
+  }
   const done = () => {
     const hint = $('shareHint');
     hint.textContent = '✓ تم نسخ الرابط';
@@ -327,6 +342,7 @@ function copyShareLink(){
 
 async function nativeShare(){
   const url = storeShareUrl();
+  if (!url) { toast('لا يوجد رابط دائم بعد — انشر المتجر أولاً', true); return; }
   if (!navigator.share) {
     copyShareLink();
     return;

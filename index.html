@@ -547,6 +547,12 @@ tailwind.config = {
     </div>
     <p class="text-sm text-coffee/60 mb-4">أرسل رابط جولدن يافع كوفي لأصدقائك</p>
 
+    <div id="shareWarn" class="hidden mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-[12px] leading-relaxed text-amber-900">
+      <p class="font-black mb-1">⚠️ هذا رابط معاينة محمي</p>
+      <p>رابط المعاينة لا يفتح على أجهزة أخرى. لنشارك رابطاً يعمل للجميع، يجب نشر المتجر على استضافة عامة
+      (GitHub Pages أو Netlify) ثم ضبط الرابط الدائم في <span dir="ltr" class="font-mono">store-config.js</span>.</p>
+    </div>
+
     <div class="flex items-center gap-2">
       <input id="shareLink" readonly dir="ltr"
              class="flex-1 min-w-0 bg-white border border-gold/30 rounded-2xl px-3 py-3 text-[11px] font-bold text-coffee/80">
@@ -554,6 +560,7 @@ tailwind.config = {
     </div>
     <p id="shareHint" class="hidden text-[11px] mt-2 font-bold text-golddark"></p>
 
+    <div id="shareQuick">
     <p class="text-xs font-black text-coffee/50 mt-5 mb-2">مشاركة سريعة</p>
     <div class="grid grid-cols-4 gap-2 text-center">
       <a id="shWa" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-white border border-gold/20 hover:border-gold hover:shadow transition">
@@ -578,6 +585,7 @@ tailwind.config = {
       </button>
     </div>
 
+    </div>
     <p class="text-[11px] text-coffee/45 mt-4 text-center leading-relaxed">
       يعمل الرابط على أي جوال أو كمبيوتر — ويمكن تثبيت التطبيق من صفحة المتجر.
     </p>
@@ -587,8 +595,8 @@ tailwind.config = {
 <!-- Toast -->
 <div id="toastWrap" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
 
-<script src="store-config.js?v=6"></script>
-<script src="app.js?v=6"></script>
-<script src="pwa.js?v=6"></script>
+<script src="store-config.js?v=7"></script>
+<script src="app.js?v=7"></script>
+<script src="pwa.js?v=7"></script>
 </body>
 </html>
