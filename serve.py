@@ -16,6 +16,7 @@ EXTRA_TYPES = {
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
     '.png': 'image/png',
+    '.apk': 'application/vnd.android.package-archive',
 }
 
 

@@ -130,6 +130,10 @@ tailwind.config = {
       </nav>
       <!-- Actions -->
       <div class="flex items-center gap-2">
+        <a href="download/yafa-golden-coffee.apk" download onclick="downloadApk(event)" class="js-apk-only hidden md:flex items-center gap-2 px-3.5 py-2 rounded-full border border-gold/50 text-[13px] font-black hover:bg-ink hover:text-cream transition" title="تحميل تطبيق أندرويد">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span>تحميل APK</span>
+        </a>
         <button onclick="shareStore()" class="w-10 h-10 rounded-full hover:bg-sand flex items-center justify-center transition" aria-label="مشاركة المتجر">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></svg>
         </button>
@@ -166,6 +170,7 @@ tailwind.config = {
         <a href="#values" onclick="toggleMobileMenu()" class="py-2.5 px-3 rounded-xl hover:bg-sand">قيمنا</a>
         <a href="#contact" onclick="toggleMobileMenu()" class="py-2.5 px-3 rounded-xl hover:bg-sand">تواصل معنا</a>
         <button onclick="toggleMobileMenu(); shareStore()" class="text-right py-2.5 px-3 rounded-xl hover:bg-sand">🔗 مشاركة المتجر</button>
+        <a href="download/yafa-golden-coffee.apk" download onclick="downloadApk(event)" class="js-apk-only text-right py-2.5 px-3 rounded-xl hover:bg-sand">⬇️ تحميل تطبيق أندرويد (APK)</a>
       </nav>
     </div>
   </div>
@@ -459,7 +464,7 @@ tailwind.config = {
     </div>
     <div class="pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-cream/50">
       <p>© 2026 جولدن يافع كوفي — يافع جولدن كوفي للتجارة والتصدير. سجل تجاري 16605.</p>
-      <div class="flex items-center gap-4 flex-wrap justify-center"><button onclick="shareStore()" class="hover:text-gold transition font-bold">🔗 مشاركة المتجر</button><span class="w-px h-3 bg-white/20"></span><button onclick="window.yafaInstall && window.yafaInstall()" class="hover:text-gold transition font-bold">📱 تثبيت التطبيق</button><span class="w-px h-3 bg-white/20"></span><a href="admin.html" class="hover:text-gold transition">لوحة التحكم</a><p>صُنع بحب في يافع، اليمن 🇾🇪</p></div>
+      <div class="flex items-center gap-4 flex-wrap justify-center"><button onclick="shareStore()" class="hover:text-gold transition font-bold">🔗 مشاركة المتجر</button><span class="w-px h-3 bg-white/20"></span><a href="download/yafa-golden-coffee.apk" download onclick="downloadApk(event)" class="js-apk-only hover:text-gold transition font-bold">⬇️ تحميل تطبيق أندرويد (APK)</a><span class="w-px h-3 bg-white/20"></span><a href="admin.html" class="hover:text-gold transition">لوحة التحكم</a><p>صُنع بحب في يافع، اليمن 🇾🇪</p></div>
     </div>
   </div>
 </footer>
