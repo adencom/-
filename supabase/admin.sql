@@ -39,12 +39,13 @@ end $$;
 -- ── إضافة أو تعديل منتج ──
 create or replace function public.admin_save_product(p_password text, p jsonb)
 returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
-declare v_row public.products; v_id bigint;
+declare v_row public.products; v_id bigint; v_wp jsonb;
 begin
   if not public.admin_check(p_password) then raise exception 'unauthorized'; end if;
+  v_wp := case when jsonb_typeof(p->'weight_prices') = 'array' then p->'weight_prices' else '[]'::jsonb end;
   v_id := nullif(p->>'id','')::bigint;
   if v_id is null then
-    insert into public.products (slug,name_ar,name_en,category,price,old_price,weight,image_url,badge,rating,reviews,origin,notes,description,stock,is_active)
+    insert into public.products (slug,name_ar,name_en,category,price,old_price,weight,image_url,badge,rating,reviews,origin,notes,description,stock,is_active,weight_prices)
     values (
       coalesce(nullif(p->>'slug',''), 'p-' || substr(md5(random()::text),1,8)),
       coalesce(nullif(p->>'name_ar',''),'منتج جديد'),
@@ -53,7 +54,7 @@ begin
       coalesce(nullif(p->>'weight',''),'250غ'), p->>'image_url', p->>'badge',
       coalesce((p->>'rating')::numeric, 4.8), coalesce((p->>'reviews')::int, 0),
       p->>'origin', p->>'notes', p->>'description',
-      coalesce((p->>'stock')::int, 0), coalesce((p->>'is_active')::boolean, true)
+      coalesce((p->>'stock')::int, 0), coalesce((p->>'is_active')::boolean, true), v_wp
     ) returning * into v_row;
   else
     update public.products set
@@ -69,7 +70,8 @@ begin
       reviews = coalesce((p->>'reviews')::int, reviews),
       origin = p->>'origin', notes = p->>'notes', description = p->>'description',
       stock = coalesce((p->>'stock')::int, stock),
-      is_active = coalesce((p->>'is_active')::boolean, is_active)
+      is_active = coalesce((p->>'is_active')::boolean, is_active),
+      weight_prices = v_wp
     where id = v_id returning * into v_row;
   end if;
   return to_jsonb(v_row);

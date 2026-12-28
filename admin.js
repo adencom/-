@@ -270,12 +270,42 @@ function renderProductsTable() {
     </tr>`).join('') || `<tr><td colspan="6" class="text-center py-12 text-sm text-coffee/50">لا منتجات — أضف أول منتج</td></tr>`;
 }
 
+/* ── أسعار الأوزان ── */
+function addWeightRow(w, pr, op) {
+  const wrap = document.getElementById('pWeightPrices');
+  if (!wrap) return;
+  const row = document.createElement('div');
+  row.className = 'flex gap-2 items-center';
+  row.innerHTML = `
+    <input class="wweight flex-1 bg-white border border-gold/30 rounded-xl px-3 py-2 text-sm" placeholder="الوزن (مثال: 500غ)" value="${esc(w || '')}">
+    <input class="wprice w-24 bg-white border border-gold/30 rounded-xl px-3 py-2 text-sm" type="number" step="0.01" min="0" placeholder="السعر" value="${pr == null ? '' : pr}">
+    <input class="wold w-24 bg-white border border-gold/30 rounded-xl px-3 py-2 text-sm" type="number" step="0.01" min="0" placeholder="قبل الخصم" value="${op == null ? '' : op}">
+    <button type="button" onclick="this.parentNode.remove()" class="w-9 h-9 rounded-xl bg-red-50 text-red-600 font-black shrink-0" aria-label="حذف">✕</button>`;
+  wrap.appendChild(row);
+}
+function readWeightPrices() {
+  return [...document.querySelectorAll('#pWeightPrices .wweight')].map(inp => {
+    const w = inp.value.trim();
+    const pr = Number(inp.parentNode.querySelector('.wprice').value);
+    const op = Number(inp.parentNode.querySelector('.wold').value);
+    return (w && pr > 0) ? { w, p: pr, op: op > 0 ? op : null } : null;
+  }).filter(Boolean);
+}
+function fillWeightPrices(list) {
+  const wrap = document.getElementById('pWeightPrices');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  (Array.isArray(list) ? list : []).forEach(x => addWeightRow(x.w || x.weight, x.p != null ? x.p : x.price, x.op != null ? x.op : x.oldPrice));
+}
+
 function openProductForm(id) {
   const form = $('productForm');
   form.reset();
   $('pId').value = '';
   $('pActive').checked = true;
+
   $('pWeight').value = '250غ';
+  fillWeightPrices([]);
   $('pRating').value = '4.8';
   $('pStock').value = '20';
 
@@ -291,6 +321,7 @@ function openProductForm(id) {
     $('pWeight').value = p.weight || '250غ';
     $('pPrice').value = p.price ?? '';
     $('pOldPrice').value = p.old_price ?? '';
+    fillWeightPrices(p.weight_prices);
     $('pStock').value = p.stock ?? 0;
     $('pBadge').value = p.badge || '';
     $('pOrigin').value = p.origin || '';
@@ -329,6 +360,7 @@ async function saveProduct(e) {
     weight: $('pWeight').value.trim() || '250غ',
     price: $('pPrice').value,
     old_price: $('pOldPrice').value,
+    weight_prices: readWeightPrices(),
     stock: $('pStock').value,
     badge: $('pBadge').value.trim(),
     origin: $('pOrigin').value.trim(),

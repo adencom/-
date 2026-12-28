@@ -10,6 +10,7 @@ create table if not exists public.products (
   price numeric(10,2) not null,
   old_price numeric(10,2),
   weight text not null default '250غ',
+  weight_prices jsonb not null default '[]'::jsonb,  -- أسعار لكل وزن (اختياري)
   image_url text,
   badge text,
   rating numeric(3,1) default 4.8,

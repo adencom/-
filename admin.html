@@ -275,6 +275,14 @@
           <label class="block text-xs font-black mb-1.5">السعر قبل الخصم ($)</label>
           <input id="pOldPrice" type="number" step="0.01" min="0" class="w-full bg-white border border-gold/30 rounded-2xl px-4 py-3 text-sm">
         </div>
+        <div class="sm:col-span-2">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-black">أسعار الأوزان (اختياري)</label>
+            <button type="button" onclick="addWeightRow()" class="text-[11px] font-black text-golddark hover:underline">+ إضافة وزن</button>
+          </div>
+          <p class="text-[11px] text-coffee/50 mb-2">اتركه فارغًا ليُحسب السعر تلقائيًا بنسبة الوزن (مثال: 250غ بسعر 30 ← 1كغ بسعر 120). أضف صفًا لكل وزن له سعر خاص.</p>
+          <div id="pWeightPrices" class="space-y-2"></div>
+        </div>
         <div>
           <label class="block text-xs font-black mb-1.5">المخزون</label>
           <input id="pStock" type="number" min="0" value="20" class="w-full bg-white border border-gold/30 rounded-2xl px-4 py-3 text-sm">
@@ -356,6 +364,6 @@
 <div id="toastWrap" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
 
 <script src="store-config.js?v=5"></script>
-<script src="admin.js?v=5"></script>
+<script src="admin.js?v=6"></script>
 </body>
 </html>
