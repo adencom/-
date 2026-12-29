@@ -177,5 +177,40 @@ gh workflow run android.yml
 
 - إضافة منتجات وأسعارها الحقيقية + صور فوتوغرافية خاصة بالمحصول.
 - نشر التطبيق على Google Play (الخطوات في `docs/google-play.md`، الحزمة AAB جاهزة).
-- إشعار واتساب/بريد عند وصول طلب جديد.
 - كوبونات خصم وشحن مجاني بشرط مبلغ.
+
+---
+
+## 6-ب) إشعارات الطلبات (بريد + واتساب) — 2026-12-29
+
+**النتيجة:** كل طلب جديد يُطلق إشعارين تلقائيًا: بريد إلى خدمة العملاء والمبيعات
+(`abnaden972@gmail.com`) ورسالة واتساب إلى رقم المبيعات `+967 779 743 694` (بصيغة دولية بلا +:
+`967779743694`). المسار مُختبَر عمليًا: إدخال طلب في `orders` ← مُشغّل ← `pg_net` ← Edge Function
+← سجل في `order_notifications`.
+
+**المسار التقني**
+
+```
+insert into orders → trg_notify_new_order → net.http_post(.../functions/v1/notify-order)
+   هيدر: x-notify-secret (سرّ في notify_settings، لا يظهر في أي ملف واجهة)
+   → Edge Function: تقرأ notify_settings بمفتاح الخدمة، تبني نص بريد HTML عربي RTL + نص واتساب،
+     ترسل (Brevo أو Resend) و(CallMeBot أو Webhook)، ثم تكتب النتيجة في order_notifications.
+```
+
+- ملفات: `supabase/migrations/2026-12-29-order-notifications.sql` · `supabase/functions/notify-order/index.ts`
+- الدوال: `admin_notify_settings` · `admin_save_notify_settings` · `admin_order_notifications` · `admin_test_notify`
+  (كلها `security definer` + `admin_check`، لا مفاتيح في المتصفح إطلاقًا).
+- الواجهة: بطاقة «🔔 إشعارات الطلبات» في تبويب الإعدادات بلوحة التحكم — تفعيل/تعطيل، بريد المستقبِل،
+  رقم الواتساب، مفتاح Brevo، مفتاح CallMeBot، زر «إرسال إشعار تجريبي»، وسجل آخر 40 إشعارًا.
+
+**المطلوب من المالك (مرة واحدة)** — بدون هذه المفاتيح تُسجَّل الإشعارات بحالة «بانتظار المفتاح»:
+
+1. واتساب مجاني: من الرقم `+967 779 743 694` أرسل إلى `+34 644 51 95 23` الرسالة
+   `I allow callmebot to send me messages` ← يصلك مفتاح API. ضعه في «مفتاح CallMeBot».
+2. بريد مجاني (300 رسالة/يوم): حساب على brevo.com ← Senders ← أضف وأكّد بريد المُرسِل
+   ← SMTP & API ← مفتاح v3. ضعه في «مفتاح Brevo».
+3. «حفظ الإعدادات» ثم «إرسال إشعار تجريبي».
+
+**ملاحظات:** Edge Function تعمل بلا أي مكتبة خارجية (`verify_jwt = false`، والحماية بسرّ داخلي)،
+و`pg_net` مثبّت. الإشعار التجريبي لا يُسجَّل في السجل (لتجنب إرباك السجل بالطلبات الوهمية)،
+بينما كل طلب حقيقي يُسجَّل بسطرين (بريد + واتساب) مع حالة `sent` / `failed` / `skipped` والسبب.

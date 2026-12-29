@@ -115,6 +115,7 @@ async function refreshAll() {
     renderCategories();
     fillCategorySelect();
     renderProductsTable();
+    loadNotify();
     loadRatesAdmin();
   } catch (err) {
     if (handleAuthError(err)) return;
@@ -218,6 +219,100 @@ function exportSubscribersCsv() {
     toast('تم تصدير ' + SUBSCRIBERS.length + ' مشترك ✓');
   } catch (e) {
     toast('تعذر التصدير — جرّب من متصفح آخر', true);
+  }
+}
+
+/* ─────────── إشعارات الطلبات (بريد + واتساب) ─────────── */
+let NOTIFY = null;
+
+function notifHint(msg, kind) {
+  const el = $('ntHint');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'mt-2 text-[11.5px] font-bold leading-relaxed ' +
+    (kind === 'ok' ? 'text-emerald-700' : kind === 'warn' ? 'text-amber-700' : 'text-red-600');
+}
+
+async function loadNotify() {
+  try {
+    const [cfg, log] = await Promise.all([
+      window.yafaApi.rpc('admin_notify_settings', { p_password: PW }),
+      window.yafaApi.rpc('admin_order_notifications', { p_password: PW }).catch(() => [])
+    ]);
+    NOTIFY = cfg || null;
+    if (cfg) {
+      if ($('ntEnabled')) $('ntEnabled').checked = !!cfg.enabled;
+      if ($('ntEmailTo')) $('ntEmailTo').value = cfg.email_to || '';
+      if ($('ntWhatsappTo')) $('ntWhatsappTo').value = cfg.whatsapp_to || '';
+      if ($('ntEmailFrom')) $('ntEmailFrom').value = cfg.email_from || '';
+      if ($('ntBrevo')) $('ntBrevo').value = '';
+      if ($('ntCallmebot')) $('ntCallmebot').value = '';
+      if ($('ntBrevoState')) $('ntBrevoState').textContent = cfg.has_brevo ? '· محفوظ ✓' : '· غير مضبوط';
+      if ($('ntCallmebotState')) $('ntCallmebotState').textContent = cfg.has_callmebot ? '· محفوظ ✓' : '· غير مضبوط';
+    }
+    renderNotifLog(Array.isArray(log) ? log : []);
+  } catch (err) {
+    if (!handleAuthError(err)) notifHint('تعذر تحميل إعدادات الإشعارات: ' + err.message, 'err');
+  }
+}
+
+function renderNotifLog(list) {
+  const box = $('notifLog');
+  if (!box) return;
+  if (!list.length) {
+    box.innerHTML = `<p class="text-[12px] text-coffee/45 py-4 text-center">لا إشعارات بعد — تُسجَّل هنا أول رسالة تُرسَل بعد طلب جديد.</p>`;
+    return;
+  }
+  const ST = { sent: ['تم الإرسال', 'bg-emerald-100 text-emerald-800'], failed: ['فشل', 'bg-red-100 text-red-700'], skipped: ['بانتظار المفتاح', 'bg-amber-100 text-amber-800'] };
+  box.innerHTML = list.map(n => {
+    const s = ST[n.status] || [n.status, 'bg-gray-100 text-gray-600'];
+    const d = n.created_at ? new Date(n.created_at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    const ch = n.channel === 'email' ? '📧 بريد' : '💬 واتساب';
+    return `<div class="flex items-start justify-between gap-2 bg-cream/60 border border-gold/15 rounded-xl px-3 py-2">
+      <div class="min-w-0">
+        <p class="text-[12px] font-bold">${ch} ${n.order_code ? '· <span dir="ltr">' + esc(n.order_code) + '</span>' : ''}</p>
+        ${n.detail ? `<p class="text-[10.5px] text-coffee/45 truncate" dir="ltr" style="text-align:right">${esc(String(n.detail).slice(0, 90))}</p>` : ''}
+      </div>
+      <div class="text-left shrink-0">
+        <span class="text-[10.5px] font-black px-2 py-0.5 rounded-full ${s[1]}">${s[0]}</span>
+        <p class="text-[10px] text-coffee/40 mt-0.5">${d}</p>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function saveNotifySettings() {
+  const payload = {
+    enabled: $('ntEnabled').checked,
+    email_to: $('ntEmailTo').value.trim(),
+    whatsapp_to: $('ntWhatsappTo').value.trim(),
+    email_from: $('ntEmailFrom').value.trim()
+  };
+  const brevo = $('ntBrevo').value.trim();
+  const callmebot = $('ntCallmebot').value.trim();
+  if (brevo) payload.brevo_key = brevo;
+  if (callmebot) payload.callmebot_key = callmebot;
+
+  try {
+    await window.yafaApi.rpc('admin_save_notify_settings', { p_password: PW, p: payload });
+    notifHint('تم حفظ إعدادات الإشعارات ✓', 'ok');
+    await loadNotify();
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    notifHint('تعذر الحفظ: ' + err.message, 'err');
+  }
+}
+
+async function testNotify() {
+  try {
+    notifHint('جارٍ إرسال إشعار تجريبي…', 'warn');
+    await window.yafaApi.rpc('admin_test_notify', { p_password: PW });
+    notifHint('أُرسل الطلب — قد تصل الرسالة خلال ثوانٍ. لاحظ: الإشعار التجريبي لا يُسجَّل في القائمة (فقط إشعارات الطلبات الحقيقية).', 'ok');
+    toast('تم إرسال إشعار تجريبي ✓');
+    setTimeout(loadNotify, 4000);
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    notifHint('تعذر الإرسال: ' + err.message, 'err');
   }
 }
 
