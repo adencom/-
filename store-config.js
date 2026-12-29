@@ -8,7 +8,7 @@ window.YAFA_DB = {
 window.YAFA_CURRENCIES = {
   USD: { code: 'USD', label: 'دولار أمريكي', short: 'دولار', symbol: '$',    rate: 1,    decimals: 2, position: 'before' },
   SAR: { code: 'SAR', label: 'ريال سعودي',  short: 'سعودي', symbol: 'ر.س', rate: 3.75, decimals: 2, position: 'after'  },
-  YER: { code: 'YER', label: 'ريال يمني',   short: 'يمني',  symbol: 'ر.ي', rate: 1900, decimals: 0, round: 50, position: 'after' }
+  YER: { code: 'YER', label: 'ريال يمني',   short: 'يمني',  symbol: 'ر.ي', rate: 1600, decimals: 0, round: 50, position: 'after' }
 };
 
 window.yafaApi = {

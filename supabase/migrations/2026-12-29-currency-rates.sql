@@ -3,7 +3,7 @@
 
 create table if not exists public.store_settings (
   id int primary key default 1,
-  rates jsonb not null default '{"USD":1,"SAR":3.75,"YER":1900}'::jsonb,
+  rates jsonb not null default '{"USD":1,"SAR":3.75,"YER":1600}'::jsonb,
   updated_at timestamptz not null default now(),
   constraint store_settings_single_row check (id = 1)
 );
@@ -22,7 +22,7 @@ create or replace function public.public_settings()
 returns jsonb language sql stable security definer set search_path = public, pg_temp as $$
   select jsonb_build_object(
     'rates', coalesce((select rates from public.store_settings where id = 1),
-                      '{"USD":1,"SAR":3.75,"YER":1900}'::jsonb)
+                      '{"USD":1,"SAR":3.75,"YER":1600}'::jsonb)
   );
 $$;
 
@@ -37,7 +37,7 @@ begin
   v := jsonb_build_object(
     'USD', 1,
     'SAR', greatest(0.01, coalesce((p_rates->>'SAR')::numeric, 3.75)),
-    'YER', greatest(1,    coalesce((p_rates->>'YER')::numeric, 1900))
+    'YER', greatest(1,    coalesce((p_rates->>'YER')::numeric, 1600))
   );
 
   insert into public.store_settings (id, rates, updated_at) values (1, v, now())
