@@ -147,7 +147,7 @@ window.yafaApi = {
 
    STORE_PUBLIC_URL: ضع هنا رابط النشر الدائم بعد النشر (مثال:
      'https://yafagolden.com/'  أو  'https://adencom.github.io/-/')
-   إن تُرك فارغاً: نستخدم الدومين الحالي فقط إذا كان домен منشوراً حقيقياً. */
+   إن تُرك فارغاً: نستخدم الدومين الحالي فقط إذا كان دومين منشوراً حقيقياً. */
 (function () {
   var STORE_PUBLIC_URL = 'https://adencom.github.io/-/'; // ← الرابط العام الدائم (GitHub Pages)
 

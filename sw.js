@@ -1,5 +1,5 @@
 /* جولدن يافع كوفي — Service Worker */
-const VERSION = 'yafa-v21';
+const VERSION = 'yafa-v22';
 const SHELL_CACHE = VERSION + '-shell';
 const MEDIA_CACHE = VERSION + '-media';
 
@@ -90,7 +90,8 @@ self.addEventListener('fetch', event => {
   // الصور والأصول: من الكاش أولاً مع تحديث في الخلفية
   const cacheName = url.pathname.includes('/assets/') ? MEDIA_CACHE : SHELL_CACHE;
   event.respondWith((async () => {
-    const cached = await caches.match(req);
+    // ignoreSearch: مطابقة صحيحة مع روابط مثل app.js?v=25 و app.css?v=6
+    const cached = await caches.match(req, { ignoreSearch: true });
     if (cached) {
       fetch(req).then(res => {
         if (res && res.ok) caches.open(cacheName).then(c => c.put(req, res));
