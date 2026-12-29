@@ -124,6 +124,14 @@ window.yafaApi = {
     }
     return true;
   },
+  /* الأقسام المنشورة (يحرّرها المدير من لوحة التحكم) */
+  async categories() {
+    const res = await fetch(`${window.YAFA_DB.url}/rest/v1/categories?select=slug,name_ar,name_en,icon,sort_order&order=sort_order.asc,id.asc`, {
+      headers: this.headers()
+    });
+    if (!res.ok) throw new Error('categories_failed');
+    return res.json();
+  },
   async products() {
     const res = await fetch(`${window.YAFA_DB.url}/rest/v1/products?select=*&is_active=eq.true&order=id.asc`, {
       headers: this.headers()
