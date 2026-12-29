@@ -64,6 +64,10 @@ jobs:
             "$V" "$SIZE" "$SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$MIRROR" "$MIRROR_RAW" > download/apk-info.json
           cat download/apk-info.json
 
+          # إبطال كاش شبكة jsDelivr حتى يخدم السيرفر البديل أحدث ملف فورًا (فشل هذا السطر لا يوقف البناء)
+          curl -s -m 20 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${GITHUB_REF_NAME}/download/yafa-golden-coffee.apk" > /dev/null || true
+          curl -s -m 20 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${GITHUB_REF_NAME}/download/apk-info.json" > /dev/null || true
+
       - name: رفع الملفات كأثر (Artifact)
         uses: actions/upload-artifact@v4
         with:
