@@ -378,6 +378,17 @@ async function placeOrder(e){
 
   if(btn){ btn.disabled = false; btn.textContent = label; }
   $('orderId').textContent = code;
+
+  // كل مراسلة العملاء تذهب إلى بريد التسويق والمبيعات، مع رقم الطلب جاهزًا
+  const mail = $('orderContactMail');
+  if(mail && window.YAFA_CONTACT){
+    mail.setAttribute('href', window.YAFA_CONTACT.mailto(
+      'استفسار عن الطلب ' + code,
+      'مرحبًا جولدن يافع كوفي،\nلدي استفسار عن الطلب رقم ' + code +
+      '.\nالاسم: ' + (order.name || '') + '\nالجوال: ' + (order.phone || '') + '\n'
+    ));
+  }
+
   closeCheckout();
   $('successModal').classList.remove('hidden'); $('successModal').classList.add('flex');
   cart = []; saveCart(); updateCounts(); renderCart();
@@ -385,12 +396,30 @@ async function placeOrder(e){
 }
 function closeSuccess(){ $('successModal').classList.add('hidden'); $('successModal').classList.remove('flex'); document.body.style.overflow=''; }
 
-function subscribe(e){
+async function subscribe(e){
   e.preventDefault();
-  const email = $('newsletterEmail').value;
+  const email = ($('newsletterEmail').value || '').trim();
+  if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)){ toast('أدخل بريدًا إلكترونيًا صحيحًا'); return; }
+
+  const btn = e.target.querySelector('button');
+  if(btn){ btn.disabled = true; btn.textContent = '…'; }
+
   const subs = yafaRead('yafa_newsletter', []);
-  subs.push({email, date:new Date().toISOString()}); try{ yafaStore.setItem('yafa_newsletter', JSON.stringify(subs)); }catch(e){}
-  toast('تم الاشتراك بنجاح! أهلاً بك في عائلة يافع ☕');
+  subs.push({email, date:new Date().toISOString()}); try{ yafaStore.setItem('yafa_newsletter', JSON.stringify(subs)); }catch(err){}
+
+  // كل رسالة/اشتراك يذهب إلى قائمة التسويق والمبيعات في قاعدة البيانات
+  try{
+    if(window.yafaApi) await window.yafaApi.insert('newsletter_subscribers', [{ email }]);
+    toast('تم الاشتراك بنجاح! أهلاً بك في عائلة يافع ☕');
+  }catch(err){
+    if(err.code === '23505' || err.status === 409) toast('أنت مشترك معنا بالفعل ☕');
+    else {
+      console.warn('[Yafa] تعذر حفظ الاشتراك في قاعدة البيانات:', err.message);
+      toast('تم حفظ اشتراكك محليًا — راسلنا إن لم يصلك جديدنا');
+    }
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = 'اشتراك'; }
+  }
   $('newsletterEmail').value='';
 }
 

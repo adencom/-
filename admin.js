@@ -6,6 +6,7 @@ const fmtInt = n => Number(n || 0).toLocaleString('en-US');
 let PW = sessionStorage.getItem('yafa_admin_pw') || '';
 let PRODUCTS = [];
 let ORDERS = [];
+let SUBSCRIBERS = [];
 let confirmAction = null;
 
 const STATUS = {
@@ -80,13 +81,16 @@ function handleAuthError(err) {
 async function refreshAll() {
   if (!PW) return;
   try {
-    const [products, orders] = await Promise.all([
+    const [products, orders, subs] = await Promise.all([
       window.yafaApi.rpc('admin_products', { p_password: PW }),
-      window.yafaApi.rpc('admin_orders', { p_password: PW })
+      window.yafaApi.rpc('admin_orders', { p_password: PW }),
+      window.yafaApi.rpc('admin_subscribers', { p_password: PW }).catch(() => [])
     ]);
     PRODUCTS = Array.isArray(products) ? products : [];
     ORDERS = Array.isArray(orders) ? orders : [];
+    SUBSCRIBERS = Array.isArray(subs) ? subs : [];
     renderOverview();
+    renderSubscribers();
     renderOrders();
     renderProductsTable();
     loadRatesAdmin();
@@ -153,6 +157,47 @@ function renderOverview() {
 }
 
 
+
+/* ─────────── التسويق والمبيعات: قائمة المشتركين ─────────── */
+function renderSubscribers() {
+  const count = SUBSCRIBERS.length;
+  if ($('statSubs')) $('statSubs').textContent = fmtInt(count);
+  const box = $('subscribersList');
+  if (!box) return;
+  if (!count) {
+    box.innerHTML = `<p class="text-sm text-coffee/50 py-6 text-center sm:col-span-2 lg:col-span-3">لا مشتركين بعد — زر «اشترك» في المتجر يضيفهم هنا تلقائيًا</p>`;
+    return;
+  }
+  box.innerHTML = SUBSCRIBERS.slice(0, 60).map(s => {
+    const d = s.created_at ? new Date(s.created_at) : null;
+    const when = d ? d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) : '';
+    return `<div class="flex items-center justify-between gap-2 bg-cream/60 border border-gold/15 rounded-xl px-3 py-2">
+      <a href="mailto:${esc(s.email)}" class="text-[12.5px] font-bold truncate hover:text-golddark" dir="ltr">${esc(s.email)}</a>
+      <span class="text-[10.5px] text-coffee/45 shrink-0">${when}</span>
+    </div>`;
+  }).join('');
+}
+
+function exportSubscribersCsv() {
+  if (!SUBSCRIBERS.length) { toast('لا مشتركين للتصدير بعد'); return; }
+  const rows = [['البريد', 'تاريخ الاشتراك']];
+  SUBSCRIBERS.forEach(s => {
+    const d = s.created_at ? new Date(s.created_at) : null;
+    rows.push([s.email || '', d ? d.toISOString().slice(0, 10) : '']);
+  });
+  const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  try {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `yafa-subscribers-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('تم تصدير ' + SUBSCRIBERS.length + ' مشترك ✓');
+  } catch (e) {
+    toast('تعذر التصدير — جرّب من متصفح آخر', true);
+  }
+}
 
 /* ─────────── أسعار صرف العملات ─────────── */
 async function loadRatesAdmin() {

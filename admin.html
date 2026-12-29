@@ -155,6 +155,23 @@
           <div id="topProducts" class="space-y-3"></div>
         </div>
       </div>
+
+      <!-- بريد التسويق والمبيعات + قائمة المشتركين -->
+      <div class="bg-white rounded-[24px] border border-gold/20 p-5 mt-6">
+        <div class="flex items-start justify-between gap-3 flex-wrap mb-4">
+          <div>
+            <h3 class="font-black">التسويق والمبيعات 📧</h3>
+            <p class="text-[13px] text-coffee/60 mt-1">كل رسالة عملاء تُرسل من هذا البريد وإليه:</p>
+            <a href="mailto:abnaden972@gmail.com" data-yafa-email data-yafa-subject="رسالة تسويق ومبيعات — جولدن يافع كوفي"
+               class="inline-block mt-2 text-sm font-black text-golddark hover:underline" dir="ltr">abnaden972@gmail.com</a>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-coffee/60">المشتركون: <b id="statSubs" class="text-ink">0</b></span>
+            <button onclick="exportSubscribersCsv()" class="px-4 py-2 rounded-full border border-gold/40 text-sm font-bold hover:bg-ink hover:text-cream transition whitespace-nowrap">⬇️ قائمة المشتركين CSV</button>
+          </div>
+        </div>
+        <div id="subscribersList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto"></div>
+      </div>
     </section>
 
     <!-- ── الطلبات ── -->
@@ -401,7 +418,7 @@
 
 <div id="toastWrap" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
 
-<script src="store-config.js?v=5"></script>
-<script src="admin.js?v=8"></script>
+<script src="store-config.js?v=12"></script>
+<script src="admin.js?v=9"></script>
 </body>
 </html>

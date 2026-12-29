@@ -15,9 +15,11 @@
 | سياسة الخصوصية | https://adencom.github.io/-/privacy.html |
 | دليل تثبيت التطبيق | https://adencom.github.io/-/install.html |
 | تحميل APK (مباشر) | https://adencom.github.io/-/download/yafa-golden-coffee.apk |
+| APK على Google Drive (مشارك مع العميل) | https://drive.google.com/file/d/1_7LdMDhiExIn19pUOFpW4IRJ0BzJAmo_/view |
 | رابط بديل (GitHub) | https://github.com/adencom/-/releases/latest/download/yafa-golden-coffee.apk |
 | حزمة Google Play (AAB) | https://github.com/adencom/-/releases/latest/download/yafa-golden-coffee.aab |
 | بيانات آخر بناء APK | https://adencom.github.io/-/download/apk-info.json |
+| بريد التسويق والمبيعات | abnaden972@gmail.com |
 
 > ممنوع مشاركة أي رابط يبدأ بـ `*.e2b.app` — يعطي 403 «MISSING TRAFFIC ACCESS TOKEN». الروابط أعلاه فقط هي القابلة للمشاركة.
 
@@ -53,6 +55,21 @@
 - شاشة «لا يوجد اتصال» + إعادة المحاولة، مشاركة أصلية، رفع ملفات، تنزيل، زر رجوع.
 - بناء تلقائي عبر GitHub Actions، وتوقيع v1/v2/v3، وإصدار `apk` دائم التحديث.
 - **يُعاد بناء التطبيق فقط عند تغيّر `android/**`** — لا إصدارات جديدة عند تعديل المنتجات.
+
+### بريد التسويق والمبيعات (كل مراسلات العملاء)
+- **البريد المعتمد: `abnaden972@gmail.com`** — هو البريد الوحيد الذي تذهب إليه رسائل العملاء: الاستفسارات، تأكيد الطلبات، الشراكات، طلبات الخصوصية، ومشاكل التطبيق.
+- مصدره الوحيد في الكود: `window.YAFA_CONTACT.salesEmail` داخل `store-config.js` — أي عنصر HTML يحمل السمة `data-yafa-email` يُملأ تلقائيًا منها (رابطًا ونصًّا + موضوع رسالة جاهز).
+- ظاهر في: الشريط العلوي، قسم «تواصل»، فوتر المتجر، صفحة الخصوصية (بند ١٠ والتواصل)، صفحة التثبيت، وشاشة نجاح الطلب (مع رقم الطلب داخل الرسالة).
+- **قائمة التسويق**: زر «اشتراك» يكتب البريد في جدول `newsletter_subscribers` (السياسة `newsletter anon insert`)، وتظهر القائمة في لوحة التحكم ← نظرة عامة ← بطاقة «التسويق والمبيعات» مع زر تصدير CSV.
+- دالة القراءة: `admin_subscribers(p_password)` — مُنشأة في القاعدة (`supabase/migrations/2026-12-29-admin-subscribers.sql`).
+- عند مراسلة العملاء من بريد المالك يجب ضبط `reply-to` على `abnaden972@gmail.com`.
+
+### تسليم الملف للعميل (قناة Google Drive)
+- **Gmail يرفض مرفقات APK** مهما غُيّر الامتداد (ZIP، ZIP بكلمة مرور، ملف `.bin`) — يرجع mailer-daemon فورًا: «لأسباب أمنية… ينتهك سياسة Google للملفات القابلة للتنفيذ».
+- لذلك **التسليم عبر Google Drive**: رفع الملف + `make_public` (رابط `anyone`) + مشاركة مع بريد العميل.
+- ملف التطبيق على Drive: `1_7LdMDhiExIn19pUOFpW4IRJ0BzJAmo_` — الإصدار 1.0.35، 2,810,959 بايت، `SHA-256 27d068b7…1af08239`.
+- البريد المرسل للعميل `fadhal2017@gmail.com`: `1a2c2200dbeeaf17` — بلا ارتداد.
+- ملاحظة: `create_permission` لمستخدم مفرد **يرفض** `allowFileDiscovery` — أرسله `null`.
 
 ---
 
