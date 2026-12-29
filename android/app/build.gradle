@@ -103,6 +103,8 @@ tasks.register('copyWebAssets', Copy) {
         include 'assets/*.jpg'
         exclude 'assets/og-image.jpg'
         include 'assets/*.svg'
+        include 'assets/products/**'
+        include 'assets/certificates/**'
         include 'icons/**'
     }
     into wwwDir
