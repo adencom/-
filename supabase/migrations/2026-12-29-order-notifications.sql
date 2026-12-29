@@ -59,20 +59,24 @@ declare s public.notify_settings; wa text;
 begin
   if not public.admin_check(p_password) then raise exception 'unauthorized'; end if;
 
-  -- توحيد رقم الواتساب: أرقام فقط بلا + أو مسافات، وحذف الأصفار البادئة (00967… ← 967…)
-  wa := regexp_replace(coalesce(nullif(trim(p->>'whatsapp_to'), ''), whatsapp_to), '\D', '', 'g');
-  wa := regexp_replace(wa, '^0+', '');
+  -- ملاحظة مهمة: لا يمكن قراءة عمود جدول بلا FROM في PL/pgSQL (خطأ 42703)،
+  -- لذلك تُقرأ القيمة الحالية باستعلام صريح.
+  wa := coalesce(nullif(regexp_replace(trim(p->>'whatsapp_to'), '\D', '', 'g'), ''),
+                 (select n.whatsapp_to from public.notify_settings n where n.id = 1));
+  -- توحيد الرقم: أرقام فقط، وحذف الأصفار البادئة (00967… ← 967…)
+  wa := regexp_replace(regexp_replace(wa, '\D', '', 'g'), '^0+', '');
 
   update public.notify_settings set
     enabled          = coalesce((p->>'enabled')::boolean, enabled),
     whatsapp_to      = wa,
     edge_url         = coalesce(nullif(trim(p->>'edge_url'), ''), edge_url),
-    callmebot_key    = case when p ? 'callmebot_key' then nullif(case when trim(p->>'callmebot_key') = '-' then '' else trim(p->>'callmebot_key') end, '') else callmebot_key end,
+    callmebot_key    = case when p ? 'callmebot_key'    then nullif(case when trim(p->>'callmebot_key')    = '-' then '' else trim(p->>'callmebot_key')    end, '') else callmebot_key    end,
     whatsapp_webhook = case when p ? 'whatsapp_webhook' then nullif(case when trim(p->>'whatsapp_webhook') = '-' then '' else trim(p->>'whatsapp_webhook') end, '') else whatsapp_webhook end,
     updated_at       = now()
   where id = 1
   returning * into s;
 
+  if s.id is null then raise exception 'no_settings'; end if;
   return jsonb_build_object('ok', true, 'whatsapp_to', s.whatsapp_to, 'enabled', s.enabled, 'has_callmebot', coalesce(s.callmebot_key, '') <> '');
 end $$;
 
