@@ -38,6 +38,17 @@
 
     <p class="text-[11px] text-coal/40 mt-4 break-all" dir="ltr">SHA-256: <span id="apkSha">يُحمَّل من آخر بناء…</span></p>
     <p class="text-[12px] text-coal/50 mt-2">إذا كان حجم الملف الذي نزّلته مختلفًا عن <b id="apkSizeShort">447 KB</b> فالتحميل لم يكتمل — أعد التنزيل.</p>
+
+    <div class="mt-5 pt-5 border-t border-sand text-[12.5px] text-coal/55 leading-7">
+      <p class="mb-1">لم يبدأ التنزيل أو توقّف في المنتصف؟ جرّب أحد الروابط البديلة (نفس الملف تمامًا):</p>
+      <p class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1" dir="auto">
+        <a id="mirrorCdn" href="https://cdn.jsdelivr.net/gh/adencom/-@main/download/yafa-golden-coffee.apk" class="text-golddark font-bold underline underline-offset-4">سيرفر ١</a>
+        <span class="text-coal/25">|</span>
+        <a id="mirrorRaw" href="https://raw.githubusercontent.com/adencom/-/main/download/yafa-golden-coffee.apk" class="text-golddark font-bold underline underline-offset-4">سيرفر ٢</a>
+        <span class="text-coal/25">|</span>
+        <a href="https://github.com/adencom/-/releases/latest/download/yafa-golden-coffee.apk" class="text-golddark font-bold underline underline-offset-4">سيرفر ٣</a>
+      </p>
+    </div>
   </div>
 
   <section class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-sand mb-6">
@@ -102,7 +113,7 @@
     <span class="w-px h-3 bg-white/20"></span>
     <a href="privacy.html" class="hover:text-gold transition font-bold">سياسة الخصوصية</a>
     <span class="w-px h-3 bg-white/20"></span>
-    <a href="https://github.com/adencom/-/releases/latest/download/yafa-golden-coffee.apk" class="hover:text-gold transition">رابط بديل للتحميل</a>
+    <a href="https://cdn.jsdelivr.net/gh/adencom/-@main/download/yafa-golden-coffee.apk" class="hover:text-gold transition">رابط بديل للتحميل</a>
   </div>
 </footer>
 
@@ -116,6 +127,8 @@ fetch('download/apk-info.json', {cache:'no-store'}).then(function(r){ return r.o
   if (d.version) { set('apkVersion', d.version); var b = document.querySelector('[href^="download/yafa-golden-coffee.apk"]'); if (b) b.setAttribute('href','download/yafa-golden-coffee.apk?v=' + d.version.replace(/\./g,'') ); }
   if (d.size) { set('apkSize', kb + ' كيلوبايت'); set('apkSizeStep', kb + ' كيلوبايت'); set('apkSizeShort', kb + ' KB'); }
   if (d.sha256) set('apkSha', d.sha256);
+  if (d.mirror) { var m = document.getElementById('mirrorCdn'); if (m) m.setAttribute('href', d.mirror); }
+  if (d.mirror_raw) { var r = document.getElementById('mirrorRaw'); if (r) r.setAttribute('href', d.mirror_raw); }
 }).catch(function(){});
 </script>
 </body>

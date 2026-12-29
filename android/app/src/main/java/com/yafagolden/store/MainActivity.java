@@ -36,6 +36,8 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import androidx.webkit.WebViewAssetLoader;
+
 import java.util.Locale;
 
 /**
@@ -48,7 +50,15 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final String TAG = "YafaApp";
-    private static final String START_URL = "https://adencom.github.io/-/";
+    /** رابط المتجر على الإنترنت — يُستخدم للتحميل الخارجي وللمشاركة وللرجوع عند الحاجة */
+    private static final String REMOTE_URL = "https://adencom.github.io/-/";
+
+    /**
+     * نسخة المتجر المدمجة داخل التطبيق (مجلد assets/www).
+     * تُعرض فورًا بدون إنترنت وبدون أي اعتماد على الشبكة — لا شاشة بيضاء أبدًا.
+     */
+    private static final String LOCAL_HOST = "appassets.androidplatform.net";
+    private static final String LOCAL_URL = "https://" + LOCAL_HOST + "/assets/www/index.html";
     private static final int REQ_FILE = 1001;
     private static final long LOAD_TIMEOUT_MS = 14000;
 
@@ -57,6 +67,8 @@ public class MainActivity extends Activity {
     private LinearLayout loadingView;
     private TextView loadingText;
     private ValueCallback<Uri[]> filePathCallback;
+    private WebViewAssetLoader assetLoader;
+    private boolean usingLocal = true;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Runnable loadTimeout;
@@ -75,6 +87,12 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         CookieManager.getInstance().setAcceptCookie(true);
+
+        // مقدّم الموارد: يقدّم ملفات المتجر المدمجة عبر نطاق https آمن (لا CORS ولا قيود file://)
+        assetLoader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+
         startLoading();
     }
 
@@ -89,7 +107,12 @@ public class MainActivity extends Activity {
         createWebView();
         showLoadingOverlay();
         scheduleTimeout();
-        webView.loadUrl(START_URL);
+        webView.loadUrl(currentUrl());
+    }
+
+    /** النسخة المدمجة أولًا — ثم الموقع عند الحاجة */
+    private String currentUrl() {
+        return usingLocal ? LOCAL_URL : REMOTE_URL;
     }
 
     private void showLoadingOverlay() {
@@ -125,7 +148,7 @@ public class MainActivity extends Activity {
         loadingView.addView(bar);
 
         loadingText = new TextView(this);
-        loadingText.setText("جارٍ تحميل المتجر…");
+        loadingText.setText("جارٍ تجهيز المتجر…");
         loadingText.setTextSize(13);
         loadingText.setTextColor(Color.parseColor("#6B6257"));
         loadingText.setGravity(Gravity.CENTER);
@@ -190,6 +213,17 @@ public class MainActivity extends Activity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                try {
+                    if (assetLoader != null && request != null) {
+                        WebResourceResponse res = assetLoader.shouldInterceptRequest(request.getUrl());
+                        if (res != null) return res;
+                    }
+                } catch (Exception ignored) { }
+                return null;
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
@@ -207,7 +241,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
-                setLoadingText("جارٍ تحميل المتجر…");
+                setLoadingText("جارٍ تجهيز المتجر…");
             }
 
             @Override
@@ -302,7 +336,7 @@ public class MainActivity extends Activity {
                     webView.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
                 }
             } catch (Exception ignored) { }
-            if (webView != null) webView.loadUrl(START_URL);
+            if (webView != null) webView.loadUrl(currentUrl());
             scheduleTimeout();
             ui.postDelayed(() -> {
                 try {
@@ -324,6 +358,13 @@ public class MainActivity extends Activity {
     /* ───────────────────────── شاشة الخطأ ───────────────────────── */
 
     private void fail(final String message, final String detail) {
+        // إن فشلت النسخة المدمجة (نادرًا) نجرّب الموقع على الإنترنت قبل إظهار الخطأ
+        if (usingLocal) {
+            usingLocal = false;
+            Log.e(TAG, "bundled copy failed (" + detail + ") → switching to remote");
+            ui.post(() -> { attempt = 0; startLoading(); });
+            return;
+        }
         ui.post(() -> {
             if (isFinishing() || root == null) return;
             showingError = true;
@@ -382,7 +423,7 @@ public class MainActivity extends Activity {
             Button browser = new Button(this);
             browser.setText("فتح المتجر في المتصفح");
             browser.setAllCaps(false);
-            browser.setOnClickListener(v -> openExternal(Uri.parse(START_URL)));
+            browser.setOnClickListener(v -> openExternal(Uri.parse(REMOTE_URL)));
             box.addView(browser);
 
             root.addView(box);
@@ -392,7 +433,8 @@ public class MainActivity extends Activity {
     /* ───────────────────────── أدوات ───────────────────────── */
 
     private static boolean isStoreHost(String host) {
-        return host.equals("adencom.github.io")
+        return host.equals(LOCAL_HOST)
+                || host.equals("adencom.github.io")
                 || host.endsWith(".adencom.github.io")
                 || host.equals("yafagolden.com")
                 || host.endsWith(".yafagolden.com");
