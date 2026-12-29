@@ -1,4 +1,4 @@
--- إشعارات الطلبات: بريد خدمة العملاء والمبيعات + واتساب المبيعات
+-- إشعارات الطلبات: رسالة واتساب إلى رقم المبيعات (قناة البريد أُلغيت بطلب المالك — 2026-12-29)
 -- 1) جدول إعدادات سرّي (بلا سياسات RLS = لا وصول من المتصفح، فقط عبر دوال محمية)
 -- 2) جدول سجل الإشعارات (يُقرأ من لوحة التحكم)
 -- 3) مُشغّل على جدول orders يستدعي Edge Function بعد كل طلب عبر pg_net
@@ -8,10 +8,6 @@ create extension if not exists pg_net;
 create table if not exists public.notify_settings (
   id int primary key default 1,
   enabled boolean not null default true,
-  email_to text not null default 'abnaden972@gmail.com',
-  email_from text not null default 'جولدن يافع كوفي <abnaden972@gmail.com>',
-  brevo_key text,
-  resend_key text,
   whatsapp_to text not null default '967779743694',
   callmebot_key text,
   whatsapp_webhook text,
@@ -29,7 +25,7 @@ alter table public.notify_settings enable row level security;
 create table if not exists public.order_notifications (
   id bigint generated always as identity primary key,
   order_code text,
-  channel text not null,          -- email | whatsapp
+  channel text not null,          -- whatsapp فقط (قناة البريد أُلغيت)
   status text not null,           -- sent | failed | skipped
   detail text,
   created_at timestamptz not null default now()
@@ -48,12 +44,8 @@ begin
   select * into s from public.notify_settings where id = 1;
   return jsonb_build_object(
     'enabled',        s.enabled,
-    'email_to',       s.email_to,
-    'email_from',     s.email_from,
     'whatsapp_to',    s.whatsapp_to,
     'edge_url',       s.edge_url,
-    'has_brevo',      coalesce(s.brevo_key, '') <> '',
-    'has_resend',     coalesce(s.resend_key, '') <> '',
     'has_callmebot',  coalesce(s.callmebot_key, '') <> '',
     'has_webhook',    coalesce(s.whatsapp_webhook, '') <> '',
     'updated_at',     s.updated_at
@@ -73,19 +65,15 @@ begin
 
   update public.notify_settings set
     enabled          = coalesce((p->>'enabled')::boolean, enabled),
-    email_to         = coalesce(nullif(trim(p->>'email_to'), ''), email_to),
-    email_from       = coalesce(nullif(trim(p->>'email_from'), ''), email_from),
     whatsapp_to      = wa,
     edge_url         = coalesce(nullif(trim(p->>'edge_url'), ''), edge_url),
-    brevo_key        = case when p ? 'brevo_key'   then nullif(case when trim(p->>'brevo_key')   = '-' then '' else trim(p->>'brevo_key')   end, '') else brevo_key   end,
-    resend_key       = case when p ? 'resend_key'  then nullif(case when trim(p->>'resend_key')  = '-' then '' else trim(p->>'resend_key')  end, '') else resend_key  end,
     callmebot_key    = case when p ? 'callmebot_key' then nullif(case when trim(p->>'callmebot_key') = '-' then '' else trim(p->>'callmebot_key') end, '') else callmebot_key end,
     whatsapp_webhook = case when p ? 'whatsapp_webhook' then nullif(case when trim(p->>'whatsapp_webhook') = '-' then '' else trim(p->>'whatsapp_webhook') end, '') else whatsapp_webhook end,
     updated_at       = now()
   where id = 1
   returning * into s;
 
-  return jsonb_build_object('ok', true, 'email_to', s.email_to, 'whatsapp_to', s.whatsapp_to, 'enabled', s.enabled);
+  return jsonb_build_object('ok', true, 'whatsapp_to', s.whatsapp_to, 'enabled', s.enabled, 'has_callmebot', coalesce(s.callmebot_key, '') <> '');
 end $$;
 
 -- ── آخر الإشعارات ──
