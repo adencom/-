@@ -502,5 +502,6 @@ async function submitOrder(order){
 }
 
 // Init
+try { window.__yafaReady = true; } catch (e) {}
 renderProducts(); renderCart(); updateCounts();
 if(window.yafaApi) loadProducts();
