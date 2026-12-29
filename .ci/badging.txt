@@ -1,4 +1,4 @@
-package: name='com.yafagolden.ygc' versionCode='36' versionName='1.0.36' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+package: name='com.yafagolden.ygc' versionCode='37' versionName='1.0.37' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 minSdkVersion:'21'
 targetSdkVersion:'35'
 uses-permission: name='android.permission.INTERNET'
