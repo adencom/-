@@ -347,3 +347,8 @@ insert into orders → trg_notify_new_order → net.http_post(.../functions/v1/n
     (SECURITY DEFINER + RLS غير مفروضة على المالك)، وأن قراءة الطلبات من المتصفح ممنوعة.
 
 **ترقية الكاش:** `app.js?v=26` · `store-config.js?v=15` · `pwa.js?v=13` · SW `yafa-v22`.
+
+**حزمة التطبيق (APK 1.0.42):** 6,033,375 بايت · sha256 `f48f0144…8234` · بُنيت من `main` بعد كل الإصلاحات.
+مرفوعة على Google Drive (رابط عام — قراءة فقط، غير قابل للبحث):
+`https://drive.google.com/file/d/15JP_YP1P_MUl0D1ynodocm50DUDRCORo/view`
+تنزيل مباشر: `https://drive.google.com/uc?export=download&id=15JP_YP1P_MUl0D1ynodocm50DUDRCORo`
