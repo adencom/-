@@ -11,33 +11,52 @@ window.YAFA_CURRENCIES = {
   YER: { code: 'YER', label: 'ريال يمني',   short: 'يمني',  symbol: 'ر.ي', rate: 1600, decimals: 0, round: 50, position: 'after' }
 };
 
-/* ─── هوية التواصل (بريد التسويق والمبيعات) ────────────────────────
-   هذا هو البريد الوحيد الذي تذهب إليه رسائل العملاء:
-   الاستفسارات، تأكيد الطلبات، الشراكات، الدعم، والخصوصية.
-   لتغييره لاحقاً: عدّل salesEmail هنا فقط ثم ارفع رقم ?v= لملف store-config.js. */
+/* ─── هوية التواصل ───────────────────────────────────────────────
+   بريدان منفصلان، ولكل واحد دوره:
+   • officialEmail = البريد الرسمي للإدارة (الشركة، التراخيص، الجهات الرسمية، الخصوصية والبيانات، الأمان).
+   • salesEmail    = خدمة العملاء والمبيعات (كل رسالة من عميل أو شريك: استفسار، طلب، شكوى، تثبيت التطبيق، تسويق).
+
+   في HTML: ضع السمة data-yafa-email="official" أو data-yafa-email="sales"
+   (أو data-yafa-email بدون قيمة = خدمة العملاء والمبيعات) وسيُملأ النص والرابط تلقائيًا.
+   لتغيير أي بريد: عدّل السطرين هنا فقط ثم ارفع رقم ?v= لملف store-config.js. */
 window.YAFA_CONTACT = {
+  officialEmail: 'yafagoldencoffeeygc@gmail.com',
+  officialLabel: 'البريد الرسمي للإدارة',
+
   salesEmail: 'abnaden972@gmail.com',
-  salesLabel: 'التسويق والمبيعات',
-  supportEmail: 'abnaden972@gmail.com',
+  salesLabel: 'خدمة العملاء والمبيعات',
+
+  /* توافق خلفي: أي كود قديم يقرأ supportEmail يحصل على خدمة العملاء */
+  get supportEmail() { return this.salesEmail; },
+
   phone: '+967770755572',
   phoneDisplay: '+967 770 755 572',
   address: 'اليمن — عدن — المنصورة',
 
-  /* رابط بريد جاهز مع موضوع ورسالة مسبقة (لتأكيد الطلب والاستفسار) */
-  mailto(subject, body) {
+  email(kind) {
+    return kind === 'official' ? this.officialEmail : this.salesEmail;
+  },
+
+  label(kind) {
+    return kind === 'official' ? this.officialLabel : this.salesLabel;
+  },
+
+  /* رابط بريد جاهز مع موضوع ورسالة مسبقة */
+  mailto(subject, body, kind) {
     var q = [];
     if (subject) q.push('subject=' + encodeURIComponent(subject));
     if (body) q.push('body=' + encodeURIComponent(body));
-    return 'mailto:' + this.salesEmail + (q.length ? '?' + q.join('&') : '');
+    return 'mailto:' + this.email(kind) + (q.length ? '?' + q.join('&') : '');
   },
 
-  /* يملأ أي عنصر يحمل السمة data-yafa-email بالبريد الحالي (نصًّا ورابطًا) */
+  /* يملأ كل عنصر يحمل data-yafa-email بنص البريد ورابطه المناسبين */
   hydrate(root) {
     var self = this;
     (root || document).querySelectorAll('[data-yafa-email]').forEach(function (el) {
+      var kind = (el.getAttribute('data-yafa-email') || 'sales').toLowerCase();
       var subject = el.getAttribute('data-yafa-subject') || '';
-      if (el.tagName === 'A') el.setAttribute('href', self.mailto(subject));
-      if (!el.hasAttribute('data-yafa-keep-text')) el.textContent = self.salesEmail;
+      if (el.tagName === 'A') el.setAttribute('href', self.mailto(subject, null, kind));
+      if (!el.hasAttribute('data-yafa-keep-text')) el.textContent = self.email(kind);
     });
     (root || document).querySelectorAll('[data-yafa-phone]').forEach(function (el) {
       if (el.tagName === 'A') el.setAttribute('href', 'tel:' + self.phone);
