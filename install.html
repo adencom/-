@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=2">
+<link rel="stylesheet" href="assets/app.css?v=6">
 </head>
 <body class="bg-cream text-coal">
 
@@ -26,18 +26,43 @@
 
 <main class="max-w-3xl mx-auto px-4 py-8">
 
+  <div id="browserBanner" class="hidden mb-6 rounded-3xl border border-gold/60 bg-goldlight/60 p-5 text-center">
+    <p class="font-bold text-[15px] mb-1">تفتح الصفحة داخل واتساب أو تيليجرام؟</p>
+    <p class="text-[13.5px] leading-7 text-coal/75 mb-3">
+      متصفح تطبيقات المحادثة <b>لا يسمح بتنزيل ملفات APK</b> — لهذا زر التحميل لا يبدأ.
+      اضغط الزر التالي لتُفتح نفس الصفحة في متصفح كروم، ثم اضغط «تحميل ملف التطبيق».
+    </p>
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <button type="button" onclick="yafaOpenInBrowser()" class="btn-gold px-5 py-3 rounded-full text-sm">فتح في متصفح كروم</button>
+      <button type="button" onclick="yafaCopyApkLink(this)" class="px-5 py-3 rounded-full text-sm font-bold border border-gold/50 hover:bg-white transition">نسخ رابط الملف</button>
+    </div>
+  </div>
+
   <div class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-sand text-center mb-6">
     <div class="w-16 h-16 mx-auto mb-4 rounded-2xl gold-grad flex items-center justify-center text-3xl">⬇️</div>
     <h1 class="font-serif-ar text-2xl md:text-3xl font-bold mb-2">تطبيق أندرويد</h1>
-    <p class="text-coal/60 text-sm mb-6">النسخة <b id="apkVersion">الأحدث</b> · الحجم <b id="apkSize">447 كيلوبايت</b> · أندرويد 5.0 وأحدث</p>
+    <p class="text-coal/60 text-sm mb-6">النسخة <b id="apkVersion">الأحدث</b> · الحجم <b id="apkSize">2.9 ميغابايت</b> · أندرويد 5.0 وأحدث</p>
 
     <a href="download/yafa-golden-coffee.apk?v=24" download
        class="btn-gold inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full text-base w-full sm:w-auto">
       تحميل ملف التطبيق (APK)
     </a>
 
+    <p class="text-[11.5px] text-coal/45 mt-3">الرابط المباشر للملف (انسخه وافتحه في كروم):</p>
+    <p class="text-[11.5px] text-golddark mt-1 break-all" dir="ltr"><span id="apkDirectUrl">download/yafa-golden-coffee.apk</span></p>
     <p class="text-[11px] text-coal/40 mt-4 break-all" dir="ltr">SHA-256: <span id="apkSha">يُحمَّل من آخر بناء…</span></p>
-    <p class="text-[12px] text-coal/50 mt-2">إذا كان حجم الملف الذي نزّلته مختلفًا عن <b id="apkSizeShort">447 KB</b> فالتحميل لم يكتمل — أعد التنزيل.</p>
+    <p class="text-[12px] text-coal/50 mt-2">إذا كان حجم الملف الذي نزّلته مختلفًا عن <b id="apkSizeShort">2.9 MB</b> فالتحميل لم يكتمل — أعد التنزيل.</p>
+
+    <div class="mt-5 pt-5 border-t border-sand text-[12.5px] text-coal/55 leading-7">
+      <p class="mb-1">لم يبدأ التنزيل أو توقّف في المنتصف؟ جرّب أحد الروابط البديلة (نفس الملف تمامًا):</p>
+      <p class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1" dir="auto">
+        <a id="mirrorCdn" href="https://cdn.jsdelivr.net/gh/adencom/-@main/download/yafa-golden-coffee.apk" class="text-golddark font-bold underline underline-offset-4">سيرفر ١</a>
+        <span class="text-coal/25">|</span>
+        <a id="mirrorRaw" href="https://raw.githubusercontent.com/adencom/-/main/download/yafa-golden-coffee.apk" class="text-golddark font-bold underline underline-offset-4">سيرفر ٢</a>
+        <span class="text-coal/25">|</span>
+        <a href="https://github.com/adencom/-/releases/latest/download/yafa-golden-coffee.apk" class="text-golddark font-bold underline underline-offset-4">سيرفر ٣</a>
+      </p>
+    </div>
   </div>
 
   <section class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-sand mb-6">
@@ -51,12 +76,27 @@
     </ol>
   </section>
 
+  <section class="bg-goldlight/40 rounded-3xl p-6 md:p-8 border border-gold/40 mb-6">
+    <h2 class="font-serif-ar text-xl font-bold mb-3">هل أحتاج إلى تحديث التطبيق؟</h2>
+    <p class="text-[15px] leading-7 text-coal/80 mb-3">
+      <b>لا، في الغالب لا تحتاج.</b> التطبيق يعرض المتجر مباشرة، لذلك أي منتج جديد أو تعديل في الأسعار يظهر فورًا
+      بمجرد فتح التطبيق — بدون تنزيل أي نسخة جديدة.
+    </p>
+    <p class="text-[15px] leading-7 text-coal/80 mb-3">
+      لمعرفة النسخة المثبتة عندك: افتح التطبيق ثم انزل إلى أسفل الصفحة، يظهر رقم النسخة بجانب «صُنع بحب في يافع».
+    </p>
+    <p class="text-[15px] leading-7 text-coal/80">
+      إذا أردت تحديث التطبيق نفسه: <b>الأفضل إلغاء تثبيت النسخة القديمة أولًا</b> ثم تثبيت الجديدة —
+      لأن أندرويد على أجهزة Vivo كثيرًا ما يرفض «التحديث فوق القديم». لن تفقد شيئًا سوى محتويات سلة المشتريات المحلية.
+    </p>
+  </section>
+
   <section class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-sand mb-6">
     <h2 class="font-serif-ar text-xl font-bold mb-4">إذا ظهرت «التطبيق ليس مثبتًا»</h2>
     <p class="text-sm text-coal/60 mb-4">هذه الرسالة تظهر عادةً على أجهزة <b>Vivo / iQOO (Funtouch)</b> بسبب فحص التثبيت أو ملف ناقص. نفّذ ما يلي بالترتيب:</p>
     <ul class="space-y-3 text-[15px] leading-7 text-coal/80">
-      <li class="flex gap-2"><span class="text-gold font-black">١</span><span>تأكد أن حجم الملف <b id="apkSizeStep">447 كيلوبايت</b> بالضبط من مدير الملفات (خصائص الملف).</span></li>
-      <li class="flex gap-2"><span class="text-gold font-black">٢</span><span>احذف أي نسخة قديمة من التطبيق: الإعدادات ← التطبيقات ← يافع كوفي ← إلغاء التثبيت.</span></li>
+      <li class="flex gap-2"><span class="text-gold font-black">١</span><span>تأكد أن حجم الملف <b id="apkSizeStep">2.9 ميغابايت</b> بالضبط من مدير الملفات (خصائص الملف).</span></li>
+      <li class="flex gap-2"><span class="text-gold font-black">٢</span><span>إن ظهرت رسالة «التطبيق ليس مثبتًا» ألغِ تثبيت النسخة القديمة: الإعدادات ← التطبيقات ← يافع كوفي ← إلغاء التثبيت، ثم أعد المحاولة بالملف الجديد.</span></li>
       <li class="flex gap-2"><span class="text-gold font-black">٣</span><span>أوقف فحص التطبيقات: متجر Play ← الصورة الشخصية ← Play Protect ← الإعدادات ← أوقف «فحص التطبيقات».</span></li>
       <li class="flex gap-2"><span class="text-gold font-black">٤</span><span>في أجهزة Vivo: <b>iManager</b> ← إدارة التطبيقات ← أوقف «فحص ما قبل التثبيت».</span></li>
       <li class="flex gap-2"><span class="text-gold font-black">٥</span><span>الإعدادات ← التطبيقات ← الوصول الخاص ← تثبيت تطبيقات غير معروفة ← اسمح <b>للمتصفح</b> و<b>لمدير الملفات</b> معًا.</span></li>
@@ -69,7 +109,7 @@
     <h2 class="font-serif-ar text-xl font-bold mb-3 text-gold">مميزات التطبيق</h2>
     <ul class="space-y-2 text-[15px] leading-7 text-cream/80">
       <li>• يعرض المتجر مباشرة — أي تحديث للمنتجات يظهر فورًا بدون تحديث التطبيق.</li>
-      <li>• خفيف جدًا (447 كيلوبايت) وبدون أي مكتبات أو صلاحيات زائدة.</li>
+      <li>• يعمل بدون إنترنت عند الفتح: واجهة المتجر مدمجة داخل التطبيق، فلا شاشة بيضاء ولا انتظار.</li>
       <li>• مشاركة أصلية، وتنزيل مباشر، وزر رجوع يعمل.</li>
       <li>• شاشة واضحة عند انقطاع الإنترنت مع زر إعادة المحاولة.</li>
     </ul>
@@ -87,20 +127,37 @@
     <span class="w-px h-3 bg-white/20"></span>
     <a href="privacy.html" class="hover:text-gold transition font-bold">سياسة الخصوصية</a>
     <span class="w-px h-3 bg-white/20"></span>
-    <a href="https://github.com/adencom/-/releases/latest/download/yafa-golden-coffee.apk" class="hover:text-gold transition">رابط بديل للتحميل</a>
+    <a href="https://cdn.jsdelivr.net/gh/adencom/-@main/download/yafa-golden-coffee.apk" class="hover:text-gold transition">رابط بديل للتحميل</a>
   </div>
 </footer>
 
 
+<script src="pwa.js?v=12"></script>
 <script>
+/* إظهار تنبيه متصفحات المحادثة + الرابط المباشر */
+try {
+  if (window.yafaInMessenger) {
+    var bb = document.getElementById('browserBanner');
+    if (bb) bb.classList.remove('hidden');
+  }
+  var du = document.getElementById('apkDirectUrl');
+  if (du && window.yafaApkUrl) du.textContent = window.yafaApkUrl();
+} catch (e) {}
+
 /* تحديث بيانات الملف تلقائيًا من آخر بناء */
 fetch('download/apk-info.json', {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
   if (!d) return;
   var kb = Math.round(d.size / 1024);
   var set = function(id, v){ var el = document.getElementById(id); if (el) el.textContent = v; };
   if (d.version) { set('apkVersion', d.version); var b = document.querySelector('[href^="download/yafa-golden-coffee.apk"]'); if (b) b.setAttribute('href','download/yafa-golden-coffee.apk?v=' + d.version.replace(/\./g,'') ); }
-  if (d.size) { set('apkSize', kb + ' كيلوبايت'); set('apkSizeStep', kb + ' كيلوبايت'); set('apkSizeShort', kb + ' KB'); }
+  if (d.size) {
+    var mb = (d.size / 1048576).toFixed(1);
+    set('apkSize', mb + ' ميغابايت'); set('apkSizeStep', mb + ' ميغابايت'); set('apkSizeShort', mb + ' MB');
+  }
   if (d.sha256) set('apkSha', d.sha256);
+  /* السيرفر الأول: GitHub المباشر (يُحدَّث فورًا) — الثاني: شبكة jsDelivr العالمية */
+  if (d.mirror_raw) { var m = document.getElementById('mirrorCdn'); if (m) m.setAttribute('href', d.mirror_raw); }
+  if (d.mirror) { var r = document.getElementById('mirrorRaw'); if (r) r.setAttribute('href', d.mirror); }
 }).catch(function(){});
 </script>
 </body>

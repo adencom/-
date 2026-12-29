@@ -89,6 +89,7 @@ async function refreshAll() {
     renderOverview();
     renderOrders();
     renderProductsTable();
+    loadRatesAdmin();
   } catch (err) {
     if (handleAuthError(err)) return;
     toast('تعذر تحميل البيانات: ' + err.message, true);
@@ -97,20 +98,25 @@ async function refreshAll() {
 
 /* ─────────── نظرة عامة ─────────── */
 function renderOverview() {
-  const valid = ORDERS.filter(o => o.status !== 'cancelled');
+  syncRangeChips(RANGE);
+  const scoped = ORDERS.filter(inRange);
+  const valid = scoped.filter(o => o.status !== 'cancelled');
   const revenue = valid.reduce((s, o) => s + Number(o.total || 0), 0);
-  const pending = ORDERS.filter(o => o.status === 'pending').length;
+  const pending = scoped.filter(o => o.status === 'pending').length;
   const active = PRODUCTS.filter(p => p.is_active);
   const low = active.filter(p => Number(p.stock) <= 15).length;
 
   $('statRevenue').textContent = fmt(revenue);
-  $('statOrders').textContent = fmtInt(ORDERS.length);
+  $('statOrders').textContent = fmtInt(scoped.length);
   $('statPending').textContent = fmtInt(pending);
   $('statProducts').textContent = fmtInt(active.length);
   $('statLow').textContent = fmtInt(low);
   $('statAov').textContent = valid.length ? fmt(revenue / valid.length) : '$0';
 
-  $('recentOrders').innerHTML = ORDERS.slice(0, 5).map(o => {
+  if ($('overviewDate')) $('overviewDate').textContent = 'الفترة: ' + rangeLabel();
+  renderSalesChart();
+
+  $('recentOrders').innerHTML = scoped.slice(0, 5).map(o => {
     const s = STATUS[o.status] || STATUS.pending;
     return `
     <div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-gold/15 hover:bg-cream/70 transition">
@@ -126,7 +132,7 @@ function renderOverview() {
   }).join('') || `<p class="text-sm text-coffee/50 py-6 text-center">لا توجد طلبات بعد</p>`;
 
   const sold = {};
-  ORDERS.forEach(o => (o.items || []).forEach(i => {
+  scoped.forEach(o => (o.items || []).forEach(i => {
     const key = i.product_name;
     sold[key] = sold[key] || { qty: 0, total: 0 };
     sold[key].qty += Number(i.qty || 0);
@@ -144,6 +150,125 @@ function renderOverview() {
         <div class="h-full gold-grad" style="width:${Math.max(8, (v.qty / maxQty) * 100)}%"></div>
       </div>
     </div>`).join('') : `<p class="text-sm text-coffee/50 py-6 text-center">لا مبيعات بعد</p>`;
+}
+
+
+
+/* ─────────── أسعار صرف العملات ─────────── */
+async function loadRatesAdmin() {
+  try {
+    const data = await window.yafaApi.settings();
+    const r = (data && data.rates) || {};
+    if (r.SAR && $('rateSAR')) $('rateSAR').value = r.SAR;
+    if (r.YER && $('rateYER')) $('rateYER').value = r.YER;
+  } catch (e) { /* تجاهل */ }
+}
+async function saveRates() {
+  const SAR = Number($('rateSAR').value), YER = Number($('rateYER').value);
+  if (!(SAR > 0) || !(YER > 0)) { toast('أدخل قيمًا صحيحة للنسب', true); return; }
+  try {
+    const v = await window.yafaApi.rpc('admin_set_rates', { p_password: PW, p_rates: { SAR, YER } });
+    if ($('rateSAR')) $('rateSAR').value = v.SAR;
+    if ($('rateYER')) $('rateYER').value = v.YER;
+    toast('تم حفظ أسعار الصرف ✓');
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    toast('تعذر الحفظ: ' + err.message, true);
+  }
+}
+
+/* ─────────── نطاق زمني + رسم المبيعات + تصدير ─────────── */
+let RANGE = 'all';
+
+function orderDate(o) {
+  const t = Date.parse(o && o.created_at);
+  return isNaN(t) ? null : new Date(t);
+}
+function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+function inRange(o) {
+  if (RANGE === 'all') return true;
+  const d = orderDate(o);
+  if (!d) return false;
+  const now = new Date();
+  if (RANGE === 'today') return d.getTime() >= startOfDay(now).getTime();
+  const days = RANGE === '7' ? 7 : 30;
+  const from = startOfDay(now); from.setDate(from.getDate() - (days - 1));
+  return d.getTime() >= from.getTime();
+}
+function rangeLabel() {
+  return RANGE === 'today' ? 'اليوم' : RANGE === '7' ? 'آخر ٧ أيام' : RANGE === '30' ? 'آخر ٣٠ يومًا' : 'كل الفترات';
+}
+function syncRangeChips(r) {
+  document.querySelectorAll('.range-chip').forEach(b => {
+    const on = b.dataset.range === r;
+    b.classList.toggle('bg-ink', on);
+    b.classList.toggle('text-cream', on);
+    b.classList.toggle('text-coffee/60', !on);
+  });
+}
+function setRange(r) {
+  RANGE = r;
+  syncRangeChips(r);
+  renderOverview();
+}
+function renderSalesChart() {
+  const wrap = document.getElementById('salesChart');
+  const daysWrap = document.getElementById('salesChartDays');
+  const summary = document.getElementById('chartSummary');
+  if (!wrap || !daysWrap) return;
+
+  const N = 14, today = startOfDay(new Date());
+  const days = [];
+  for (let i = N - 1; i >= 0; i--) { const d = new Date(today); d.setDate(d.getDate() - i); days.push(d); }
+
+  const sums = days.map(d => ORDERS
+    .filter(o => o.status !== 'cancelled')
+    .filter(o => { const od = orderDate(o); return od && startOfDay(od).getTime() === d.getTime(); })
+    .reduce((s, o) => s + Number(o.total || 0), 0));
+
+  const total = sums.reduce((a, b) => a + b, 0);
+  const max = Math.max(1, ...sums);
+  if (summary) summary.textContent = total > 0 ? `${fmt(total)} خلال ${N} يومًا` : 'لا مبيعات في هذه الفترة';
+
+  wrap.innerHTML = sums.map((v, i) => {
+    const h = v > 0 ? Math.max(6, Math.round((v / max) * 100)) : 2;
+    const d = days[i];
+    const label = d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' });
+    return `<div class="flex-1 flex items-end h-full" title="${label} — ${fmt(v)}">
+      <div class="w-full rounded-t-md ${v > 0 ? 'gold-grad' : 'bg-sand'}" style="height:${h}%"></div>
+    </div>`;
+  }).join('');
+
+  daysWrap.innerHTML = days.map((d, i) => {
+    const show = i === days.length - 1 || i % 3 === 0;
+    return `<div class="flex-1 text-center text-[9px] font-bold text-coffee/40">${show ? d.getDate() : ''}</div>`;
+  }).join('');
+}
+
+function exportOrdersCsv() {
+  const rows = [['رقم الطلب', 'التاريخ', 'العميل', 'الهاتف', 'العنوان', 'الحالة', 'الأصناف', 'الإجمالي', 'المنتجات']];
+  const S = { pending: 'بانتظار التأكيد', confirmed: 'مؤكد', shipped: 'تم الشحن', delivered: 'تم التسليم', cancelled: 'ملغى' };
+  ORDERS.filter(inRange).forEach(o => {
+    const items = (o.items || []).map(i => `${i.product_name} ×${i.qty}${i.weight ? ' (' + i.weight + ')' : ''}`).join(' | ');
+    const d = orderDate(o);
+    rows.push([
+      o.order_code || '', d ? d.toISOString().slice(0, 16).replace('T', ' ') : '',
+      o.customer_name || '', o.customer_phone || '', o.customer_address || '',
+      S[o.status] || o.status || '', (o.items || []).length, Number(o.total || 0).toFixed(2), items
+    ]);
+  });
+  const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  try {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `yafa-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('تم تصدير ' + (rows.length - 1) + ' طلب ✓');
+  } catch (e) {
+    toast('تعذر التصدير — جرّب من متصفح آخر');
+  }
 }
 
 /* ─────────── الطلبات ─────────── */
@@ -238,7 +363,7 @@ function renderProductsTable() {
     <tr class="border-t border-gold/10 hover:bg-cream/40 transition">
       <td class="px-4 py-3">
         <div class="flex items-center gap-3">
-          <img src="${esc(p.image_url || 'assets/product-roasted.jpg')}" alt="" class="w-12 h-12 rounded-xl object-cover border border-gold/20 shrink-0">
+          <img src="${esc(p.image_url || 'assets/product-roasted.jpg')}" alt="" class="w-12 h-12 rounded-xl object-contain bg-sand border border-gold/20 shrink-0">
           <div class="min-w-0">
             <p class="font-black text-sm truncate max-w-[210px]">${esc(p.name_ar)}</p>
             <p class="text-[11px] text-coffee/50 font-bold truncate max-w-[210px]" dir="ltr" style="text-align:right">${esc(p.name_en || p.slug)}</p>
@@ -270,12 +395,42 @@ function renderProductsTable() {
     </tr>`).join('') || `<tr><td colspan="6" class="text-center py-12 text-sm text-coffee/50">لا منتجات — أضف أول منتج</td></tr>`;
 }
 
+/* ── أسعار الأوزان ── */
+function addWeightRow(w, pr, op) {
+  const wrap = document.getElementById('pWeightPrices');
+  if (!wrap) return;
+  const row = document.createElement('div');
+  row.className = 'flex gap-2 items-center';
+  row.innerHTML = `
+    <input class="wweight flex-1 bg-white border border-gold/30 rounded-xl px-3 py-2 text-sm" placeholder="الوزن (مثال: 500غ)" value="${esc(w || '')}">
+    <input class="wprice w-24 bg-white border border-gold/30 rounded-xl px-3 py-2 text-sm" type="number" step="0.01" min="0" placeholder="السعر" value="${pr == null ? '' : pr}">
+    <input class="wold w-24 bg-white border border-gold/30 rounded-xl px-3 py-2 text-sm" type="number" step="0.01" min="0" placeholder="قبل الخصم" value="${op == null ? '' : op}">
+    <button type="button" onclick="this.parentNode.remove()" class="w-9 h-9 rounded-xl bg-red-50 text-red-600 font-black shrink-0" aria-label="حذف">✕</button>`;
+  wrap.appendChild(row);
+}
+function readWeightPrices() {
+  return [...document.querySelectorAll('#pWeightPrices .wweight')].map(inp => {
+    const w = inp.value.trim();
+    const pr = Number(inp.parentNode.querySelector('.wprice').value);
+    const op = Number(inp.parentNode.querySelector('.wold').value);
+    return (w && pr > 0) ? { w, p: pr, op: op > 0 ? op : null } : null;
+  }).filter(Boolean);
+}
+function fillWeightPrices(list) {
+  const wrap = document.getElementById('pWeightPrices');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  (Array.isArray(list) ? list : []).forEach(x => addWeightRow(x.w || x.weight, x.p != null ? x.p : x.price, x.op != null ? x.op : x.oldPrice));
+}
+
 function openProductForm(id) {
   const form = $('productForm');
   form.reset();
   $('pId').value = '';
   $('pActive').checked = true;
+
   $('pWeight').value = '250غ';
+  fillWeightPrices([]);
   $('pRating').value = '4.8';
   $('pStock').value = '20';
 
@@ -291,6 +446,7 @@ function openProductForm(id) {
     $('pWeight').value = p.weight || '250غ';
     $('pPrice').value = p.price ?? '';
     $('pOldPrice').value = p.old_price ?? '';
+    fillWeightPrices(p.weight_prices);
     $('pStock').value = p.stock ?? 0;
     $('pBadge').value = p.badge || '';
     $('pOrigin').value = p.origin || '';
@@ -329,6 +485,7 @@ async function saveProduct(e) {
     weight: $('pWeight').value.trim() || '250غ',
     price: $('pPrice').value,
     old_price: $('pOldPrice').value,
+    weight_prices: readWeightPrices(),
     stock: $('pStock').value,
     badge: $('pBadge').value.trim(),
     origin: $('pOrigin').value.trim(),
@@ -382,7 +539,7 @@ function renderImageLibrary() {
   box.innerHTML = urls.map(u => `
     <button type="button" onclick="pickImage('${u.replace(/'/g, "\\'")}')" title="${esc(u)}"
             class="w-9 h-9 rounded-lg overflow-hidden border border-gold/30 hover:ring-2 hover:ring-gold transition">
-      <img src="${esc(u)}" alt="" class="w-full h-full object-cover">
+      <img src="${esc(u)}" alt="" class="w-full h-full object-contain bg-sand">
     </button>`).join('');
 }
 

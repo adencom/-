@@ -17,8 +17,10 @@ android {
     compileSdk 35
 
     defaultConfig {
-        // معرّف جديد لتفادي أي تعارض مع نسخ سابقة عالقة على الجهاز
-        applicationId "com.yafagolden.coffee"
+        // ⚠️ لا تُعِد هذا المعرّف إلى قيمة سابقة: أجهزة Vivo/Funtouch ترفض التثبيت
+        // إذا وُجد سجل قديم لنفس المعرّف على الجهاز (رسالة «التطبيق ليس مثبتًا»).
+        // عند تغييره: يُثبَّت التطبيق كتطبيق جديد نظيف (وقد يظهر أيقونة النسخة القديمة إن بقيت).
+        applicationId "com.yafagolden.ygc"
         minSdk 21
         targetSdk 35
         versionCode buildNumber
@@ -71,6 +73,44 @@ android {
     }
 }
 
+/* ────────────────────────────────────────────────────────────────
+   نسخ واجهة المتجر داخل الحزمة (assets/www)
+   يجعل التطبيق يفتح فورًا بدون إنترنت — لا شاشة بيضاء ولا انتظار.
+   ──────────────────────────────────────────────────────────────── */
+def repoRoot = rootProject.projectDir.parentFile
+def wwwDir = file("$projectDir/src/main/assets/www")
+
+tasks.register('copyWebAssets', Copy) {
+    outputs.upToDateWhen { false }
+    doFirst {
+        delete wwwDir
+        wwwDir.mkdirs()
+    }
+    from(repoRoot) {
+        include 'index.html'
+        include 'admin.html'
+        include 'install.html'
+        include 'privacy.html'
+        include 'manifest.webmanifest'
+        include 'favicon.ico'
+        include 'store-config.js'
+        include 'app.js'
+        include 'admin.js'
+        include 'pwa.js'
+        include 'sw.js'
+        include 'assets/*.css'
+        include 'assets/*.png'
+        include 'assets/*.jpg'
+        exclude 'assets/og-image.jpg'
+        include 'assets/*.svg'
+        include 'icons/**'
+    }
+    into wwwDir
+}
+
+tasks.named('preBuild').configure { dependsOn 'copyWebAssets' }
+
 dependencies {
-    // لا توجد أي مكتبات خارجية — تطبيق WebView خفيف بأقل اعتماديات ممكنة
+    // مكتبة واحدة فقط: WebViewAssetLoader لتقديم ملفات المتجر المدمجة عبر https آمن
+    implementation 'androidx.webkit:webkit:1.8.0'
 }

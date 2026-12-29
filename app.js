@@ -31,7 +31,63 @@ let activeFilter = 'all';
 let searchQuery = '';
 let sortMode = 'featured';
 
-const fmt = n => '$' + n.toFixed(2);
+/* ── العملات: الأسعار داخل المتجر والقاعدة بالدولار، والتحويل للعرض فقط ── */
+let CURRENCY = (function(){ try { return yafaStore.getItem('yafa_currency') || 'USD'; } catch(e){ return 'USD'; } })();
+
+function currencies(){ return window.YAFA_CURRENCIES || {}; }
+function currentCurrency(){
+  const all = currencies();
+  return all[CURRENCY] || all.USD || { code:'USD', symbol:'$', rate:1, decimals:2, position:'before' };
+}
+function fmt(n){
+  const c = currentCurrency();
+  let v = Number(n || 0) * (Number(c.rate) || 1);
+  if (c.round) v = Math.round(v / c.round) * c.round;
+  const num = v.toLocaleString('en-US', {
+    minimumFractionDigits: c.decimals == null ? 2 : c.decimals,
+    maximumFractionDigits: c.decimals == null ? 2 : c.decimals
+  });
+  return c.position === 'before' ? c.symbol + num : num + ' ' + c.symbol;
+}
+function setCurrency(code){
+  const all = currencies();
+  if (!all[code]) return;
+  CURRENCY = code;
+  try { yafaStore.setItem('yafa_currency', code); } catch(e){}
+  syncCurrencyUI();
+  try { renderProducts(); } catch(e){}
+  try { renderCart(); } catch(e){}
+  try { if (typeof quickId !== 'undefined' && quickId) quickView(quickId); } catch(e){}
+  if (typeof toast === 'function') toast('العملة: ' + all[code].label);
+}
+function syncCurrencyUI(){
+  const sel = document.getElementById('currencySelect');
+  if (sel) sel.value = CURRENCY;
+  document.querySelectorAll('.currency-opt').forEach(b => {
+    const on = b.dataset.cur === CURRENCY;
+    b.classList.toggle('bg-ink', on);
+    b.classList.toggle('text-cream', on);
+    b.classList.toggle('border-ink', on);
+  });
+  const c = currentCurrency();
+  document.querySelectorAll('.rate-note').forEach(el => {
+    el.textContent = CURRENCY === 'USD'
+      ? 'الأسعار بالدولار الأمريكي'
+      : `الأسعار محوّلة تقريبيًا • 1$ = ${Number(c.rate).toLocaleString('en-US')} ${c.symbol} — الدفع يُحتسب بالدولار`;
+  });
+}
+async function loadRates(){
+  try {
+    if (!window.yafaApi || !window.yafaApi.settings) return;
+    const data = await window.yafaApi.settings();
+    const rates = data && data.rates;
+    if (!rates) return;
+    ['USD','SAR','YER'].forEach(k => {
+      if (rates[k] && window.YAFA_CURRENCIES[k]) window.YAFA_CURRENCIES[k].rate = Number(rates[k]);
+    });
+    renderProducts(); renderCart(); syncCurrencyUI();
+  } catch (e) { /* تبقى النسب الافتراضية */ }
+}
 const $ = id => document.getElementById(id);
 
 function saveCart(){ try{ yafaStore.setItem('yafa_cart', JSON.stringify(cart)); }catch(e){} }
@@ -56,7 +112,7 @@ function renderProducts(){
     return `
     <article class="bg-white rounded-[24px] border border-gold/20 overflow-hidden card-hover flex flex-col">
       <div class="relative cursor-pointer" onclick="quickView(${p.id})">
-        <img src="${p.img}" alt="${p.name}" class="w-full h-56 object-cover" loading="lazy">
+        <img src="${p.img}" alt="${p.name}" class="pimg" loading="lazy" decoding="async">
         <span class="absolute top-3 right-3 bg-ink text-cream text-[11px] font-black px-3 py-1.5 rounded-full">${p.badge}</span>
         ${discount?`<span class="absolute top-3 left-3 bg-red-600 text-white text-[11px] font-black px-2.5 py-1.5 rounded-full">خصم ${discount}%</span>`:''}
         <button onclick="event.stopPropagation(); toggleWish(${p.id})" class="absolute bottom-3 left-3 w-9 h-9 rounded-full ${inWish?'bg-red-500 text-white':'bg-white/90 text-ink'} flex items-center justify-center shadow" aria-label="مفضلة">${inWish?'♥':'♡'}</button>
@@ -115,7 +171,7 @@ function toggleWishlistView(){
   // simple: render wishlist directly
   grid.innerHTML = list.map(p=>`
     <article class="bg-white rounded-[24px] border border-gold/20 overflow-hidden card-hover flex flex-col">
-      <div class="relative cursor-pointer" onclick="quickView(${p.id})"><img src="${p.img}" class="w-full h-56 object-cover"><span class="absolute top-3 right-3 bg-ink text-cream text-[11px] font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
+      <div class="relative cursor-pointer" onclick="quickView(${p.id})"><img src="${p.img}" alt="${p.name}" class="pimg" loading="lazy" decoding="async"><span class="absolute top-3 right-3 bg-ink text-cream text-[11px] font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
       <div class="p-5 flex flex-col flex-1"><h3 class="font-black">${p.name}</h3><p class="text-sm text-coffee/60 mt-1">${p.notes}</p>
       <div class="mt-auto pt-4 flex items-center justify-between"><span class="font-black text-xl">${fmt(p.price)}</span><button onclick="addToCart(${p.id})" class="btn-gold px-4 py-2.5 rounded-full text-sm">أضف للسلة</button></div></div>
     </article>`).join('');
@@ -125,10 +181,12 @@ function toggleWishlistView(){
 
 function addToCart(id, opts={}){
   const p = PRODUCTS.find(x=>x.id===id);
-  const key = id + '|' + (opts.grind||'حبوب كاملة') + '|' + (opts.weight||p.weight);
+  const weight = opts.weight || p.weight;
+  const unit = Number(opts.price) > 0 ? Number(opts.price) : p.price;
+  const key = id + '|' + (opts.grind||'حبوب كاملة') + '|' + weight;
   const existing = cart.find(c=>c.key===key);
-  if(existing) existing.qty += (opts.qty||1);
-  else cart.push({ key, id, name:p.name, img:p.img, price:p.price, weight:opts.weight||p.weight, grind:opts.grind||'حبوب كاملة', qty:opts.qty||1 });
+  if(existing) { existing.qty += (opts.qty||1); existing.price = unit; }
+  else cart.push({ key, id, name:p.name, img:p.img, price:unit, oldPrice:opts.oldPrice||null, weight, grind:opts.grind||'حبوب كاملة', qty:opts.qty||1 });
   saveCart(); updateCounts(); renderCart();
   toast(`أُضيف "${p.name}" إلى السلة ✓`);
   openCart();
@@ -177,7 +235,7 @@ function renderCart(){
   } else {
     wrap.innerHTML = cart.map(c=>`
       <div class="flex gap-3 bg-white rounded-2xl border border-gold/20 p-3">
-        <img src="${c.img}" class="w-20 h-20 rounded-xl object-cover shrink-0">
+        <img src="${c.img}" alt="${c.name}" class="w-20 h-20 rounded-xl object-contain bg-sand shrink-0">
         <div class="flex-1 min-w-0">
           <p class="font-black text-sm leading-snug">${c.name}</p>
           <p class="text-xs text-coffee/60 mt-0.5">${c.weight} • ${c.grind}</p>
@@ -202,12 +260,53 @@ function renderCart(){
 function openCart(){ $('cartOverlay').classList.remove('hidden'); $('cartDrawer').classList.remove('-translate-x-full'); document.body.style.overflow='hidden'; }
 function closeCart(){ $('cartOverlay').classList.add('hidden'); $('cartDrawer').classList.add('-translate-x-full'); document.body.style.overflow=''; }
 
+/* ── أوزان المنتج وأسعارها ─────────────────────────────────────────
+   السعر يتغير تلقائيًا حسب الوزن المختار:
+   - إذا حدّد التاجر أسعارًا لكل وزن في لوحة التحكم (weight_prices) تُستخدم كما هي.
+   - وإلا يُحسب السعر بنسبة الوزن الجديد إلى الوزن الأساسي.
+*/
+function gramsOf(label){
+  if(!label) return 0;
+  const s = String(label).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  const kg = s.match(/(\d+(?:[.,]\d+)?)\s*(?:كغ|كجم|كيلوغرام|كيلو|kg)/i);
+  const gr = s.match(/(\d+(?:[.,]\d+)?)\s*(?:غ|غم|جرام|غرام|g)(?![a-z])/i);
+  let g = 0;
+  if (kg) g = parseFloat(kg[1].replace(',', '.')) * 1000;
+  else if (gr) g = parseFloat(gr[1].replace(',', '.'));
+  const mul = s.match(/[×xX*]\s*(\d+)/);
+  if (mul) g = g * parseInt(mul[1], 10);
+  return Math.round(g);
+}
+function fmtGrams(g){
+  if (g >= 1000) { const k = g / 1000; return (Number.isInteger(k) ? k : k.toFixed(1)) + 'كغ'; }
+  return g + 'غ';
+}
+function weightChoices(p){
+  const custom = Array.isArray(p.weightPrices) ? p.weightPrices.filter(x => x && (x.w || x.weight)) : [];
+  if (custom.length) {
+    return custom.map(x => {
+      const w = String(x.w || x.weight);
+      const price = Number(x.p != null ? x.p : x.price);
+      const op = Number(x.op != null ? x.op : x.oldPrice);
+      return { w, price: price > 0 ? price : p.price, oldPrice: op > 0 ? op : null };
+    });
+  }
+  const base = gramsOf(p.weight);
+  if (!base || /[×xX*]/.test(String(p.weight))) return [{ w: p.weight, price: p.price, oldPrice: p.oldPrice }];
+  const ladder = [...new Set([base, 500, 1000])].sort((a, b) => a - b);
+  return ladder.map(g => ({
+    w: fmtGrams(g),
+    price: g === base ? p.price : Math.max(1, Math.round(p.price * g / base)),
+    oldPrice: p.oldPrice ? (g === base ? p.oldPrice : Math.max(1, Math.round(p.oldPrice * g / base))) : null
+  }));
+}
+
 let quickId = null;
 function quickView(id){
   const p = PRODUCTS.find(x=>x.id===id); if(!p) return;
   quickId = id;
   $('quickContent').innerHTML = `
-    <div class="relative"><img src="${p.img}" class="w-full h-64 md:h-full object-cover md:rounded-r-[28px]"><span class="absolute top-4 right-4 bg-ink text-cream text-xs font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
+    <div class="relative"><img src="${p.img}" alt="${p.name}" class="pimg pimg-tall md:rounded-r-[28px]"><span class="absolute top-4 right-4 bg-ink text-cream text-xs font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
     <div class="p-6 lg:p-8">
       <p class="text-xs font-black tracking-widest text-golddark">${p.origin} • ${p.weight}</p>
       <h3 class="font-black text-2xl mt-2 leading-snug">${p.name}</h3>
@@ -216,26 +315,37 @@ function quickView(id){
       <p class="text-[15px] text-coffee/80 leading-relaxed mt-4">${p.desc}</p>
       <p class="mt-3 bg-white border border-gold/20 rounded-2xl px-4 py-3 text-sm"><b>نكهات:</b> ${p.notes}</p>
       <p class="font-black text-sm mt-5 mb-2">الوزن</p>
-      <div class="flex gap-2" id="weightOpts">
-        ${[p.weight,'500غ','1كغ'].filter((v,i,a)=>a.indexOf(v)===i).map((w,i)=>`<button onclick="selWeight(this,'${w}')" class="weight-btn px-4 py-2 rounded-full border font-bold text-sm ${i===0?'bg-ink text-cream border-ink':'border-gold/40 bg-white'}">${w}</button>`).join('')}
+      <div class="flex flex-wrap gap-2" id="weightOpts">
+        ${weightChoices(p).map((c,i)=>`<button data-v="${c.w}" data-price="${c.price}" data-old="${c.oldPrice||''}" onclick="selWeight(this)" class="weight-btn px-4 py-2 rounded-full border font-bold text-sm ${i===0?'bg-ink text-cream border-ink':'border-gold/40 bg-white'}">${c.w}<span class="text-[11px] opacity-70 mr-1">${fmt(c.price)}</span></button>`).join('')}
       </div>
       <p class="font-black text-sm mt-4 mb-2">طريقة التحضير</p>
       <div class="flex flex-wrap gap-2" id="grindOpts">
         ${['حبوب كاملة','مطحون اسبريسو','فلتر','قهوة عربية'].map((g,i)=>`<button onclick="selGrind(this,'${g}')" class="grind-btn px-4 py-2 rounded-full border font-bold text-sm ${i===0?'bg-ink text-cream border-ink':'border-gold/40 bg-white'}">${g}</button>`).join('')}
       </div>
       <div class="flex items-center justify-between mt-6 pt-5 border-t border-dashed border-gold/30">
-        <div><span class="font-black text-3xl">${fmt(p.price)}</span>${p.oldPrice?`<span class="text-coffee/40 line-through mr-2">${fmt(p.oldPrice)}</span>`:''}<p class="text-xs text-coffee/50 font-bold">${p.stock>0?`متوفر — ${p.stock} قطعة`:'نفد المخزون'}</p></div>
+        <div><span id="quickPrice" class="font-black text-3xl">${fmt(p.price)}</span><span id="quickOldPrice" class="text-coffee/40 line-through mr-2">${p.oldPrice?fmt(p.oldPrice):''}</span><p class="text-xs text-coffee/50 font-bold">${p.stock>0?`متوفر — ${p.stock} قطعة`:'نفد المخزون'}</p></div>
         <button onclick="addFromQuick()" class="btn-gold px-7 py-3.5 rounded-full font-black">أضف للسلة</button>
       </div>
     </div>`;
   $('quickModal').classList.remove('hidden'); $('quickModal').classList.add('flex'); document.body.style.overflow='hidden';
 }
-function selWeight(btn,w){ document.querySelectorAll('.weight-btn').forEach(b=>{b.classList.remove('bg-ink','text-cream','border-ink');b.classList.add('bg-white')}); btn.classList.add('bg-ink','text-cream','border-ink'); btn.dataset.v=w; }
+function selWeight(btn){
+  document.querySelectorAll('.weight-btn').forEach(b=>{b.classList.remove('bg-ink','text-cream','border-ink');b.classList.add('bg-white')});
+  btn.classList.add('bg-ink','text-cream','border-ink');
+  const priceEl = $('quickPrice'), oldEl = $('quickOldPrice');
+  if (priceEl) priceEl.textContent = fmt(Number(btn.dataset.price) || 0);
+  if (oldEl) oldEl.textContent = btn.dataset.old ? fmt(Number(btn.dataset.old)) : '';
+}
 function selGrind(btn,g){ document.querySelectorAll('.grind-btn').forEach(b=>{b.classList.remove('bg-ink','text-cream','border-ink');b.classList.add('bg-white')}); btn.classList.add('bg-ink','text-cream','border-ink'); btn.dataset.v=g; }
 function addFromQuick(){
-  const w = document.querySelector('.weight-btn.bg-ink')?.dataset.v || PRODUCTS.find(p=>p.id===quickId).weight;
-  const g = document.querySelector('.grind-btn.bg-ink')?.dataset.v || 'حبوب كاملة';
-  closeQuick(); addToCart(quickId, {weight:w, grind:g});
+  const p = PRODUCTS.find(x=>x.id===quickId);
+  const wBtn = document.querySelector('.weight-btn.bg-ink');
+  const gBtn = document.querySelector('.grind-btn.bg-ink');
+  const w = (wBtn && wBtn.dataset.v) || (p && p.weight);
+  const price = wBtn ? Number(wBtn.dataset.price) : (p ? p.price : 0);
+  const oldPrice = wBtn && wBtn.dataset.old ? Number(wBtn.dataset.old) : null;
+  const g = (gBtn && gBtn.dataset.v) || 'حبوب كاملة';
+  closeQuick(); addToCart(quickId, {weight:w, grind:g, price, oldPrice});
 }
 function closeQuick(){ $('quickModal').classList.add('hidden'); $('quickModal').classList.remove('flex'); document.body.style.overflow=''; }
 
@@ -401,6 +511,7 @@ function mapDbProduct(r){
     price: Number(r.price),
     oldPrice: r.old_price ? Number(r.old_price) : null,
     weight: r.weight || '250غ',
+    weightPrices: r.weight_prices || null,
     img: r.image_url || 'assets/product-roasted.jpg',
     badge: r.badge || '',
     rating: Number(r.rating || 4.8),
@@ -447,5 +558,7 @@ async function submitOrder(order){
 }
 
 // Init
+try { window.__yafaReady = true; if (window.YafaApp && window.YafaApp.ready) window.YafaApp.ready(); } catch (e) {}
+syncCurrencyUI();
 renderProducts(); renderCart(); updateCounts();
-if(window.yafaApi) loadProducts();
+if(window.yafaApi) { loadProducts(); loadRates(); }

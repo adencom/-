@@ -36,7 +36,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700;800;900&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=2">
+<link rel="stylesheet" href="assets/app.css?v=6">
 <style>
   *{ -webkit-tap-highlight-color: transparent; }
   html{ scroll-behavior:smooth; }
@@ -127,6 +127,12 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
           <span>تحميل APK</span>
         </a>
+        <select id="currencySelect" onchange="setCurrency(this.value)" aria-label="العملة"
+                class="bg-white border border-gold/40 rounded-full px-2 py-1.5 text-[11px] sm:text-[12px] font-black text-coffee cursor-pointer shrink-0">
+          <option value="USD">$ دولار</option>
+          <option value="SAR">ر.س سعودي</option>
+          <option value="YER">ر.ي يمني</option>
+        </select>
         <button onclick="shareStore()" class="hidden min-[470px]:flex w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-sand items-center justify-center transition" aria-label="مشاركة المتجر">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></svg>
         </button>
@@ -162,6 +168,15 @@
         <a href="#story" onclick="toggleMobileMenu()" class="py-2.5 px-3 rounded-xl hover:bg-sand">قصتنا</a>
         <a href="#values" onclick="toggleMobileMenu()" class="py-2.5 px-3 rounded-xl hover:bg-sand">قيمنا</a>
         <a href="#contact" onclick="toggleMobileMenu()" class="py-2.5 px-3 rounded-xl hover:bg-sand">تواصل معنا</a>
+        <div class="py-2 px-3">
+          <p class="text-[11px] font-black text-coffee/50 mb-1.5">العملة</p>
+          <div class="flex gap-1.5 flex-wrap">
+            <button data-cur="USD" onclick="setCurrency('USD')" class="currency-opt px-3 py-1.5 rounded-full border border-gold/40 text-xs font-black transition">$ دولار</button>
+            <button data-cur="SAR" onclick="setCurrency('SAR')" class="currency-opt px-3 py-1.5 rounded-full border border-gold/40 text-xs font-black transition">ر.س سعودي</button>
+            <button data-cur="YER" onclick="setCurrency('YER')" class="currency-opt px-3 py-1.5 rounded-full border border-gold/40 text-xs font-black transition">ر.ي يمني</button>
+          </div>
+          <p class="rate-note text-[10px] text-coffee/40 mt-1.5 font-bold"></p>
+        </div>
         <button onclick="toggleMobileMenu(); toggleSearch()" class="text-right py-2.5 px-3 rounded-xl hover:bg-sand">🔍 بحث في المتجر</button>
         <button onclick="toggleMobileMenu(); toggleWishlistView()" class="text-right py-2.5 px-3 rounded-xl hover:bg-sand">♥ المفضلة (<span id="wishlistCount2">0</span>)</button>
         <button onclick="toggleMobileMenu(); shareStore()" class="text-right py-2.5 px-3 rounded-xl hover:bg-sand">🔗 مشاركة المتجر</button>
@@ -216,7 +231,7 @@
       </div>
       <div class="relative hidden lg:block">
         <div class="relative rounded-[32px] overflow-hidden border border-gold/20 shadow-2xl">
-          <img src="assets/product-nano-lot.jpg" alt="نانو لوت يافع" class="w-full h-[520px] object-cover">
+          <img src="assets/product-nano-lot.jpg" alt="نانو لوت يافع" class="pimg pimg-tall">
           <div class="absolute inset-0 bg-gradient-to-t from-ink/80 via-transparent to-transparent"></div>
           <div class="absolute bottom-5 right-5 left-5 bg-cream text-ink rounded-2xl p-5 flex items-center justify-between">
             <div>
@@ -480,6 +495,7 @@
       <div class="flex justify-between"><span class="text-coffee/70">الشحن</span><span id="shipping" class="font-black">—</span></div>
       <div class="flex justify-between text-base pt-2 border-t border-dashed"><span class="font-black">الإجمالي</span><span id="total" class="font-black text-golddark text-lg">$0.00</span></div>
     </div>
+    <p class="rate-note text-[10px] text-coffee/40 font-bold mt-3 leading-4"></p>
     <button onclick="openCheckout()" class="btn-gold w-full py-3.5 rounded-full mt-4 text-[15px]">إتمام الشراء</button>
     <button onclick="closeCart()" class="w-full py-2.5 text-sm font-bold text-coffee/70 hover:text-ink mt-1">متابعة التسوق</button>
   </div>
@@ -516,6 +532,7 @@
         <div class="flex justify-between"><span>الشحن</span><b id="coShipping">$0</b></div>
         <div class="flex justify-between text-base pt-2 border-t border-dashed"><span class="font-black">الإجمالي</span><b id="coTotal" class="text-golddark">$0</b></div>
       </div>
+      <p class="rate-note text-[10px] text-center text-coffee/45 font-bold leading-4"></p>
       <button class="btn-gold w-full py-3.5 rounded-full font-black">تأكيد الطلب • الدفع عند الاستلام</button>
       <p class="text-[11px] text-center text-coffee/50">سيتم التواصل معك لتأكيد الطلب. الدفع متاح عند الاستلام أو تحويل بنكي.</p>
     </form>
@@ -593,7 +610,7 @@
 <div id="toastWrap" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
 
 <script src="store-config.js?v=11"></script>
-<script src="app.js?v=15"></script>
-<script src="pwa.js?v=11"></script>
+<script src="app.js?v=19"></script>
+<script src="pwa.js?v=12"></script>
 </body>
 </html>

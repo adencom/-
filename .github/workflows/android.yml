@@ -4,15 +4,9 @@ on:
   push:
     branches: [main, 'arena/**']
     paths:
-      - 'index.html'
-      - 'privacy.html'
-      - 'app.js'
-      - 'admin.js'
-      - 'store-config.js'
-      - 'pwa.js'
-      - 'manifest.webmanifest'
-      - 'assets/**'
-      - 'icons/**'
+      # يُعاد بناء التطبيق فقط عند تغيّر كود التطبيق نفسه.
+      # تعديلات المتجر (منتجات/تصميم/JS) لا تحتاج إصدارًا جديدًا
+      # لأن التطبيق يعرض الموقع مباشرة ويحدّث نفسه تلقائيًا.
       - 'android/**'
       - '.github/workflows/android.yml'
   workflow_dispatch:
@@ -64,8 +58,15 @@ jobs:
           SHA=$(sha256sum dist/yafa-golden-coffee.apk | cut -d' ' -f1)
           SIZE=$(stat -c%s dist/yafa-golden-coffee.apk)
           mkdir -p download
-          printf '{"version":"%s","size":%s,"sha256":"%s","updated":"%s"}\n' "$V" "$SIZE" "$SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > download/apk-info.json
+          MIRROR="https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${GITHUB_REF_NAME}/download/yafa-golden-coffee.apk?v=$V"
+          MIRROR_RAW="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/download/yafa-golden-coffee.apk?v=$V"
+          printf '{"version":"%s","size":%s,"sha256":"%s","updated":"%s","mirror":"%s","mirror_raw":"%s"}\n' \
+            "$V" "$SIZE" "$SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$MIRROR" "$MIRROR_RAW" > download/apk-info.json
           cat download/apk-info.json
+
+          # إبطال كاش شبكة jsDelivr حتى يخدم السيرفر البديل أحدث ملف فورًا (فشل هذا السطر لا يوقف البناء)
+          curl -s -m 20 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${GITHUB_REF_NAME}/download/yafa-golden-coffee.apk" > /dev/null || true
+          curl -s -m 20 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${GITHUB_REF_NAME}/download/apk-info.json" > /dev/null || true
 
       - name: رفع الملفات كأثر (Artifact)
         uses: actions/upload-artifact@v4
