@@ -145,7 +145,9 @@ function renderProducts(){
             </div>
             <p class="text-[11px] text-coffee/50 font-bold">${p.weight} • ${p.stock>0?`متوفر (${p.stock})`:'نفد'}</p>
           </div>
-          <button onclick="addToCart(${p.id})" class="btn-gold px-4 py-2.5 rounded-full text-sm shrink-0">أضف للسلة</button>
+          ${p.stock>0
+            ? `<button onclick="addToCart(${p.id})" class="btn-gold px-4 py-2.5 rounded-full text-sm shrink-0">أضف للسلة</button>`
+            : `<button disabled class="px-4 py-2.5 rounded-full text-sm shrink-0 bg-coffee/10 text-coffee/40 font-black cursor-not-allowed">نفد المخزون</button>`}
         </div>
       </div>
     </article>`;
@@ -159,8 +161,11 @@ function renderFilters(){
   if(activeFilter !== 'all' && !CATEGORIES.some(c => c.slug === activeFilter)) activeFilter = 'all';
   const chip = (slug, label, icon) =>
     `<button data-filter="${slug}" onclick="setFilter('${slug}')" class="filter-btn${activeFilter===slug?' active':''} shrink-0 px-5 py-2.5 rounded-full border border-gold/40 font-bold text-sm bg-white">${icon ? icon + ' ' : ''}${label}</button>`;
+  const used = new Set(PRODUCTS.map(p => p.cat));
+  const list = CATEGORIES.filter(c => used.has(c.slug));
+  const shown = list.length ? list : CATEGORIES;
   bar.innerHTML = chip('all', 'الكل', '') +
-    CATEGORIES.map(c => chip(c.slug, c.name_ar || c.slug, c.icon || '')).join('');
+    shown.map(c => chip(c.slug, c.name_ar || c.slug, c.icon || '')).join('');
 }
 
 async function loadCategories(){
@@ -197,10 +202,7 @@ function toggleWishlistView(){
   const list = PRODUCTS.filter(p=>wishlist.includes(p.id));
   $('resultCount').textContent = `المفضلة: ${list.length} منتجات`;
   $('emptyState').classList.add('hidden');
-  // reuse render by setting a flag
-  window._wishOnly = true;
-  const orig = getFiltered;
-  // simple: render wishlist directly
+  // عرض مباشر لعناصر المفضلة
   grid.innerHTML = list.map(p=>`
     <article class="bg-white rounded-[24px] border border-gold/20 overflow-hidden card-hover flex flex-col">
       <div class="relative cursor-pointer" onclick="quickView(${p.id})"><img src="${p.img}" alt="${p.name}" class="pimg" loading="lazy" decoding="async" onerror="imgRescue(this)"><span class="absolute top-3 right-3 bg-ink text-cream text-[11px] font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
@@ -213,10 +215,18 @@ function toggleWishlistView(){
 
 function addToCart(id, opts={}){
   const p = PRODUCTS.find(x=>x.id===id);
+  if(!p){ toast('هذا المنتج غير متوفر حاليًا'); return; }
+  const stock = Number(p.stock) || 0;
+  if(stock <= 0){ toast('نفد المخزون من «' + p.name + '» — سنوفّره قريبًا'); return; }
   const weight = opts.weight || p.weight;
   const unit = Number(opts.price) > 0 ? Number(opts.price) : p.price;
   const key = id + '|' + (opts.grind||'حبوب كاملة') + '|' + weight;
   const existing = cart.find(c=>c.key===key);
+  const wanted = (existing ? existing.qty : 0) + (opts.qty||1);
+  if(wanted > stock){
+    toast('المتوفر من «' + p.name + '» ' + stock + ' قطعة فقط');
+    return;
+  }
   if(existing) { existing.qty += (opts.qty||1); existing.price = unit; }
   else cart.push({ key, id, name:p.name, img:p.img, price:unit, oldPrice:opts.oldPrice||null, weight, grind:opts.grind||'حبوب كاملة', qty:opts.qty||1 });
   saveCart(); updateCounts(); renderCart();
@@ -335,7 +345,8 @@ function weightChoices(p){
 
 let quickId = null;
 function quickView(id){
-  const p = PRODUCTS.find(x=>x.id===id); if(!p) return;
+  const p = PRODUCTS.find(x=>x.id===id);
+  if(!p){ toast('هذا المنتج لم يعد متوفرًا'); return; }
   quickId = id;
   $('quickContent').innerHTML = `
     <div class="relative"><img src="${p.img}" alt="${p.name}" class="pimg pimg-tall md:rounded-r-[28px]" onerror="imgRescue(this)"><span class="absolute top-4 right-4 bg-ink text-cream text-xs font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
@@ -356,7 +367,9 @@ function quickView(id){
       </div>
       <div class="flex items-center justify-between mt-6 pt-5 border-t border-dashed border-gold/30">
         <div><span id="quickPrice" class="font-black text-3xl">${fmt(p.price)}</span><span id="quickOldPrice" class="text-coffee/40 line-through mr-2">${p.oldPrice?fmt(p.oldPrice):''}</span><p class="text-xs text-coffee/50 font-bold">${p.stock>0?`متوفر — ${p.stock} قطعة`:'نفد المخزون'}</p></div>
-        <button onclick="addFromQuick()" class="btn-gold px-7 py-3.5 rounded-full font-black">أضف للسلة</button>
+        ${p.stock>0
+          ? `<button onclick="addFromQuick()" class="btn-gold px-7 py-3.5 rounded-full font-black">أضف للسلة</button>`
+          : `<button disabled class="px-7 py-3.5 rounded-full font-black bg-coffee/10 text-coffee/40 cursor-not-allowed">نفد المخزون</button>`}
       </div>
     </div>`;
   $('quickModal').classList.remove('hidden'); $('quickModal').classList.add('flex'); document.body.style.overflow='hidden';
@@ -424,6 +437,7 @@ async function placeOrder(e){
   lastOrder = { code: code, phone: order.phone || '' };
   rememberOrder(lastOrder);
   resetSuccessCancelUI();
+  showOfflineNotice(code);
 
   closeCheckout();
   $('successModal').classList.remove('hidden'); $('successModal').classList.add('flex');
@@ -818,6 +832,8 @@ async function loadProducts(){
   }
 }
 
+let lastSubmitOffline = false;
+
 async function submitOrder(order){
   try{
     if(!window.yafaApi) throw new Error('no_api');
@@ -831,11 +847,25 @@ async function submitOrder(order){
         qty: i.qty, unit_price: i.price
       }))
     });
+    lastSubmitOffline = false;
     return code ? String(code).replace(/^"|"$/g,'') : order.id;
   }catch(err){
     console.warn('[Yafa] تعذر حفظ الطلب في قاعدة البيانات، تم حفظه محلياً:', err.message);
+    lastSubmitOffline = true;
     return order.id;
   }
+}
+
+/* رسالة تحذير إن لم يُسجَّل الطلب في الخادم (شبكة/خادم) حتى لا يضيع طلب العميل */
+function showOfflineNotice(code){
+  const el = $('successNotice');
+  if(!el) return;
+  if(!lastSubmitOffline){ el.classList.add('hidden'); el.innerHTML = ''; return; }
+  const wa = 'https://wa.me/967770755572?text=' + encodeURIComponent('طلب جديد من المتجر — رقم الطلب: ' + code);
+  el.innerHTML = '⚠️ لم نتمكن من تسجيل الطلب في الخادم الآن (مشكلة اتصال). ' +
+    'طلبك محفوظ في جهازك — أرسله لنا بضغطة واحدة حتى لا يتأخر:' +
+    '<a href="' + wa + '" target="_blank" rel="noopener" class="mt-2 block bg-emerald-600 text-white rounded-xl py-2 font-black">📱 إرسال الطلب على واتساب</a>';
+  el.classList.remove('hidden');
 }
 
 // Init
