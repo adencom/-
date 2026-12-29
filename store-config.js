@@ -11,6 +11,49 @@ window.YAFA_CURRENCIES = {
   YER: { code: 'YER', label: 'ريال يمني',   short: 'يمني',  symbol: 'ر.ي', rate: 1600, decimals: 0, round: 50, position: 'after' }
 };
 
+/* ─── هوية التواصل (بريد التسويق والمبيعات) ────────────────────────
+   هذا هو البريد الوحيد الذي تذهب إليه رسائل العملاء:
+   الاستفسارات، تأكيد الطلبات، الشراكات، الدعم، والخصوصية.
+   لتغييره لاحقاً: عدّل salesEmail هنا فقط ثم ارفع رقم ?v= لملف store-config.js. */
+window.YAFA_CONTACT = {
+  salesEmail: 'abnaden972@gmail.com',
+  salesLabel: 'التسويق والمبيعات',
+  supportEmail: 'abnaden972@gmail.com',
+  phone: '+967770755572',
+  phoneDisplay: '+967 770 755 572',
+  address: 'اليمن — عدن — المنصورة',
+
+  /* رابط بريد جاهز مع موضوع ورسالة مسبقة (لتأكيد الطلب والاستفسار) */
+  mailto(subject, body) {
+    var q = [];
+    if (subject) q.push('subject=' + encodeURIComponent(subject));
+    if (body) q.push('body=' + encodeURIComponent(body));
+    return 'mailto:' + this.salesEmail + (q.length ? '?' + q.join('&') : '');
+  },
+
+  /* يملأ أي عنصر يحمل السمة data-yafa-email بالبريد الحالي (نصًّا ورابطًا) */
+  hydrate(root) {
+    var self = this;
+    (root || document).querySelectorAll('[data-yafa-email]').forEach(function (el) {
+      var subject = el.getAttribute('data-yafa-subject') || '';
+      if (el.tagName === 'A') el.setAttribute('href', self.mailto(subject));
+      if (!el.hasAttribute('data-yafa-keep-text')) el.textContent = self.salesEmail;
+    });
+    (root || document).querySelectorAll('[data-yafa-phone]').forEach(function (el) {
+      if (el.tagName === 'A') el.setAttribute('href', 'tel:' + self.phone);
+      if (!el.hasAttribute('data-yafa-keep-text')) el.textContent = self.phoneDisplay;
+    });
+  }
+};
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { window.YAFA_CONTACT.hydrate(); });
+  } else {
+    window.YAFA_CONTACT.hydrate();
+  }
+}
+
 window.yafaApi = {
   headers() {
     return {
@@ -44,6 +87,23 @@ window.yafaApi = {
     });
     if (!res.ok) throw new Error('settings_failed');
     return res.json();
+  },
+  /* إدخال صف في جدول عام (يُستخدم لقائمة المشتركين لدى التسويق) */
+  async insert(table, rows) {
+    const res = await fetch(`${window.YAFA_DB.url}/rest/v1/${table}`, {
+      method: 'POST',
+      headers: Object.assign(this.headers(), { 'Prefer': 'return=minimal' }),
+      body: JSON.stringify(rows)
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      let data = null; try { data = JSON.parse(text); } catch (e) { data = text; }
+      const err = new Error((data && (data.message || data.error)) || 'insert_failed');
+      err.status = res.status;
+      err.code = data && data.code;
+      throw err;
+    }
+    return true;
   },
   async products() {
     const res = await fetch(`${window.YAFA_DB.url}/rest/v1/products?select=*&is_active=eq.true&order=id.asc`, {
