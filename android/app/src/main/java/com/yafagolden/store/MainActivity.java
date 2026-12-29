@@ -9,11 +9,12 @@ import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.ViewGroup;
@@ -30,36 +31,39 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.util.Locale;
 
 /**
  * جولدن يافع كوفي — تطبيق أندرويد
  *
- * نسخة مُحصّنة ضد الأعطال الشائعة على أجهزة أندرويد:
- *  - موت عملية WebView (سبب رسالة «توقف التطبيق») → إعادة بناء تلقائية بدل الانهيار.
- *  - شاشة بيضاء / صفحة لا تعمل → فحص تلقائي وإعادة تحميل مع تفريغ الكاش.
- *  - Service Worker قديم عالق → إزالته تلقائيًا داخل التطبيق.
- *  - انقطاع الإنترنت أو خطأ في الخادم → شاشة إعادة المحاولة.
+ * لا توجد شاشة بيضاء أبدًا: تُعرض شاشة تحميل بالشعار، وإن فشل التحميل
+ * أو ظهرت الصفحة فارغة تظهر شاشة خطأ عربية فيها سبب العطل وزرّا إعادة المحاولة
+ * وفتح المتجر في المتصفح.
  */
 public class MainActivity extends Activity {
 
+    private static final String TAG = "YafaApp";
     private static final String START_URL = "https://adencom.github.io/-/";
     private static final int REQ_FILE = 1001;
-    private static final long BOOT_TIMEOUT_MS = 9000;
+    private static final long LOAD_TIMEOUT_MS = 14000;
 
     private FrameLayout root;
     private WebView webView;
+    private LinearLayout loadingView;
+    private TextView loadingText;
     private ValueCallback<Uri[]> filePathCallback;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private int recoveries = 0;
+    private Runnable loadTimeout;
+    private boolean pageReady = false;
+    private int attempt = 0;
     private boolean cleanupDone = false;
     private boolean showingError = false;
-    private Runnable watchdog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,8 +75,90 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         CookieManager.getInstance().setAcceptCookie(true);
+        startLoading();
+    }
+
+    /* ───────────────────────── شاشة التحميل ───────────────────────── */
+
+    private void startLoading() {
+        showingError = false;
+        pageReady = false;
+        cleanupDone = false;
+        root.removeAllViews();
+
         createWebView();
-        load();
+        showLoadingOverlay();
+        scheduleTimeout();
+        webView.loadUrl(START_URL);
+    }
+
+    private void showLoadingOverlay() {
+        loadingView = new LinearLayout(this);
+        loadingView.setOrientation(LinearLayout.VERTICAL);
+        loadingView.setGravity(Gravity.CENTER);
+        loadingView.setBackgroundColor(Color.parseColor("#F7F1E6"));
+        loadingView.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        int size = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 96, getResources().getDisplayMetrics());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+        logo.setLayoutParams(lp);
+        loadingView.addView(logo);
+
+        TextView title = new TextView(this);
+        title.setText("جولدن يافع كوفي");
+        title.setTextSize(19);
+        title.setTextColor(Color.parseColor("#A88A4F"));
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, 20, 0, 6);
+        loadingView.addView(title);
+
+        ProgressBar bar = new ProgressBar(this);
+        bar.setIndeterminate(true);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 34, getResources().getDisplayMetrics()),
+                (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 34, getResources().getDisplayMetrics()));
+        blp.topMargin = 18;
+        bar.setLayoutParams(blp);
+        loadingView.addView(bar);
+
+        loadingText = new TextView(this);
+        loadingText.setText("جارٍ تحميل المتجر…");
+        loadingText.setTextSize(13);
+        loadingText.setTextColor(Color.parseColor("#6B6257"));
+        loadingText.setGravity(Gravity.CENTER);
+        loadingText.setPadding(0, 16, 0, 0);
+        loadingView.addView(loadingText);
+
+        root.addView(loadingView);
+    }
+
+    private void hideLoadingOverlay() {
+        if (loadingView != null) {
+            loadingView.setVisibility(android.view.View.GONE);
+        }
+    }
+
+    private void setLoadingText(final String text) {
+        ui.post(() -> {
+            if (loadingText != null) {
+                if (loadingView != null && !pageReady) loadingView.setVisibility(android.view.View.VISIBLE);
+                loadingText.setText(text);
+            }
+        });
+    }
+
+    private void scheduleTimeout() {
+        if (loadTimeout != null) ui.removeCallbacks(loadTimeout);
+        loadTimeout = () -> {
+            if (!pageReady) {
+                Log.e(TAG, "load timeout");
+                fail("انتهت مدة الانتظار دون اكتمال التحميل", "TIMEOUT");
+            }
+        };
+        ui.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
     }
 
     /* ───────────────────────── WebView ───────────────────────── */
@@ -120,25 +206,56 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                setLoadingText("جارٍ تحميل المتجر…");
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
                 injectBridgeHelpers(view);
-                startWatchdog(view);
+                // تحقّق من أن الصفحة تحتوي نصًا معروضًا فعلاً (ليست بيضاء)
+                view.evaluateJavascript(
+                        "(function(){try{var b=document.body;if(!b)return 'nobody';"
+                        + "var t=(b.innerText||'').replace(/\\s+/g,' ').trim();"
+                        + "return t.length>40?'ok':'blank';}catch(e){return 'err';}})()",
+                        value -> {
+                            String v = value == null ? "" : value.replace("\"", "");
+                            if ("ok".equals(v)) {
+                                markReady();
+                            } else {
+                                Log.e(TAG, "blank page: " + v);
+                                if (attempt < 1) {
+                                    attempt++;
+                                    clearCachesAndReload();
+                                } else {
+                                    fail("لم تُعرَض الصفحة بشكل صحيح", "BLANK");
+                                }
+                            }
+                        });
             }
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request != null && request.isForMainFrame()) showError();
+                if (request != null && request.isForMainFrame()) {
+                    String d = "";
+                    int code = 0;
+                    try { d = String.valueOf(error.getDescription()); code = error.getErrorCode(); } catch (Exception ignored) { }
+                    Log.e(TAG, "load error " + code + " " + d);
+                    fail("تعذّر فتح المتجر", "E" + code + (d.isEmpty() ? "" : " · " + d));
+                }
             }
 
             @Override
             public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
                 if (request != null && request.isForMainFrame()
-                        && response != null && response.getStatusCode() >= 400) showError();
+                        && response != null && response.getStatusCode() >= 400) {
+                    fail("خطأ من الخادم", "HTTP " + response.getStatusCode());
+                }
             }
 
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                // عملية العرض ماتت (ذاكرة/تعطل) — كان هذا يُغلق التطبيق برسالة «توقف التطبيق».
+                Log.e(TAG, "renderer gone");
                 recoverFromRendererCrash();
                 return true;
             }
@@ -166,66 +283,113 @@ public class MainActivity extends Activity {
         webView.setDownloadListener((url, ua, cd, mime, len) -> downloadFile(url, ua, mime));
         webView.addJavascriptInterface(new Bridge(), "YafaApp");
 
-        showingError = false;
-        cleanupDone = false;
-        root.removeAllViews();
         root.addView(webView);
     }
 
-    private void load() {
-        if (webView == null) return;
-        webView.loadUrl(START_URL);
+    private void markReady() {
+        pageReady = true;
+        attempt = 0;
+        if (loadTimeout != null) ui.removeCallbacks(loadTimeout);
+        hideLoadingOverlay();
+    }
+
+    private void clearCachesAndReload() {
+        ui.post(() -> {
+            setLoadingText("جارٍ إعادة المحاولة…");
+            try {
+                if (webView != null) {
+                    webView.clearCache(true);
+                    webView.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
+                }
+            } catch (Exception ignored) { }
+            if (webView != null) webView.loadUrl(START_URL);
+            scheduleTimeout();
+            ui.postDelayed(() -> {
+                try {
+                    if (webView != null) webView.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+                } catch (Exception ignored) { }
+            }, 5000);
+        });
     }
 
     private void recoverFromRendererCrash() {
         ui.post(() -> {
-            try {
-                if (webView != null) webView.destroy();
-            } catch (Exception ignored) { }
+            try { if (webView != null) webView.destroy(); } catch (Exception ignored) { }
             webView = null;
-            createWebView();
-            load();
-            Toast.makeText(this, "تم إعادة تحميل التطبيق", Toast.LENGTH_SHORT).show();
+            attempt = 0;
+            startLoading();
         });
     }
 
-    /** إذا لم تُكمل الصفحة تحميلها خلال ٩ ثوانٍ → تفريغ الكاش وإعادة محاولة واحدة. */
-    private void startWatchdog(final WebView view) {
-        if (watchdog != null) ui.removeCallbacks(watchdog);
-        watchdog = () -> {
-            if (view != webView) return;
-            view.evaluateJavascript(
-                    "(function(){try{return !!(window.__yafaReady || document.querySelector('article, #productGrid'));}catch(e){return false;}})()",
-                    value -> {
-                        if (!"true".equals(value)) {
-                            if (recoveries == 0) {
-                                recoveries++;
-                                clearCachesAndReload();
-                            } else {
-                                showError();
-                            }
-                        }
-                    });
-        };
-        ui.postDelayed(watchdog, BOOT_TIMEOUT_MS);
-    }
+    /* ───────────────────────── شاشة الخطأ ───────────────────────── */
 
-    private void clearCachesAndReload() {
-        try {
-            if (webView != null) {
-                webView.clearCache(true);
-                webView.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
-            }
-        } catch (Exception ignored) { }
-        load();
-        ui.postDelayed(() -> {
+    private void fail(final String message, final String detail) {
+        ui.post(() -> {
+            if (isFinishing() || root == null) return;
+            showingError = true;
+            pageReady = false;
+            if (loadTimeout != null) ui.removeCallbacks(loadTimeout);
+
             try {
-                if (webView != null) webView.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+                if (webView != null) { root.removeView(webView); webView.destroy(); }
             } catch (Exception ignored) { }
-        }, 4000);
+            webView = null;
+            root.removeAllViews();
+
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER);
+            box.setPadding(52, 52, 52, 52);
+            box.setBackgroundColor(Color.parseColor("#F7F1E6"));
+
+            ImageView logo = new ImageView(this);
+            logo.setImageResource(R.mipmap.ic_launcher);
+            int size = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 72, getResources().getDisplayMetrics());
+            box.addView(logo, new LinearLayout.LayoutParams(size, size));
+
+            TextView title = new TextView(this);
+            String head = online() ? message : "لا يوجد اتصال بالإنترنت";
+            title.setText(head);
+            title.setTextSize(19);
+            title.setTextColor(Color.parseColor("#1A1510"));
+            title.setGravity(Gravity.CENTER);
+            title.setPadding(0, 22, 0, 8);
+            box.addView(title);
+
+            TextView sub = new TextView(this);
+            sub.setText(online()
+                    ? "تحقّق من الشبكة وحاول مرة أخرى.\nإن تكرّر الخطأ أرسل لنا هذا الرمز."
+                    : "افتح الإنترنت ثم اضغط إعادة المحاولة.");
+            sub.setTextSize(13);
+            sub.setTextColor(Color.parseColor("#6B6257"));
+            sub.setGravity(Gravity.CENTER);
+            box.addView(sub);
+
+            TextView code = new TextView(this);
+            code.setText(detail);
+            code.setTextSize(11);
+            code.setTextColor(Color.parseColor("#A88A4F"));
+            code.setGravity(Gravity.CENTER);
+            code.setPadding(0, 10, 0, 26);
+            box.addView(code);
+
+            Button retry = new Button(this);
+            retry.setText("إعادة المحاولة");
+            retry.setAllCaps(false);
+            retry.setOnClickListener(v -> { attempt = 0; startLoading(); });
+            box.addView(retry);
+
+            Button browser = new Button(this);
+            browser.setText("فتح المتجر في المتصفح");
+            browser.setAllCaps(false);
+            browser.setOnClickListener(v -> openExternal(Uri.parse(START_URL)));
+            box.addView(browser);
+
+            root.addView(box);
+        });
     }
 
-    /* ───────────────────────── أدوات مساعدة ───────────────────────── */
+    /* ───────────────────────── أدوات ───────────────────────── */
 
     private static boolean isStoreHost(String host) {
         return host.equals("adencom.github.io")
@@ -244,7 +408,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** إزالة أي Service Worker قديم عالق + تعليم الصفحة أن التطبيق جاهز. */
     private void injectBridgeHelpers(WebView view) {
         String js = "(function(){try{"
                 + "if(!navigator.share){navigator.share=function(d){try{YafaApp.share((d&&(d.title||d.text||''))+((d&&d.url)?' '+d.url:''));}catch(e){}return Promise.resolve();};}"
@@ -267,74 +430,19 @@ public class MainActivity extends Activity {
     private void downloadFile(String url, String userAgent, String mime) {
         try {
             String name = url.toLowerCase(Locale.ROOT).contains(".apk")
-                    ? "yafa-golden-coffee.apk"
-                    : "yafa-download";
+                    ? "yafa-golden-coffee.apk" : "yafa-download";
             DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
             if (mime != null) r.setMimeType(mime);
             if (userAgent != null) r.addRequestHeader("User-Agent", userAgent);
             r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
             ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(r);
-            Toast.makeText(this, "جارٍ تنزيل الملف…", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             openExternal(Uri.parse(url));
         }
     }
 
-    /* ───────────────────────── شاشة الخطأ ───────────────────────── */
-
-    private void showError() {
-        ui.post(() -> {
-            if (isFinishing() || root == null) return;
-            showingError = true;
-            try { if (webView != null) { root.removeView(webView); webView.destroy(); } } catch (Exception ignored) { }
-            webView = null;
-            root.removeAllViews();
-
-            LinearLayout box = new LinearLayout(this);
-            box.setOrientation(LinearLayout.VERTICAL);
-            box.setGravity(Gravity.CENTER);
-            box.setPadding(48, 48, 48, 48);
-            box.setBackgroundColor(Color.parseColor("#F7F1E6"));
-
-            TextView title = new TextView(this);
-            title.setText(online() ? "تعذّر فتح المتجر" : "لا يوجد اتصال بالإنترنت");
-            title.setTextSize(20);
-            title.setTextColor(Color.parseColor("#1A1510"));
-            title.setGravity(Gravity.CENTER);
-            box.addView(title);
-
-            TextView sub = new TextView(this);
-            sub.setText(online()
-                    ? "حدث خطأ مؤقت في التحميل. اضغط إعادة المحاولة."
-                    : "تحقق من الشبكة ثم أعد المحاولة.");
-            sub.setTextSize(14);
-            sub.setTextColor(Color.parseColor("#6B6257"));
-            sub.setGravity(Gravity.CENTER);
-            sub.setPadding(0, 16, 0, 40);
-            box.addView(sub);
-
-            Button retry = new Button(this);
-            retry.setText("إعادة المحاولة");
-            retry.setAllCaps(false);
-            retry.setOnClickListener(v -> {
-                recoveries = 0;
-                createWebView();
-                load();
-            });
-            box.addView(retry);
-
-            Button browser = new Button(this);
-            browser.setText("فتح المتجر في المتصفح");
-            browser.setAllCaps(false);
-            browser.setOnClickListener(v -> openExternal(Uri.parse(START_URL)));
-            box.addView(browser);
-
-            root.addView(box);
-        });
-    }
-
-    /* ───────────────────────── الجسر والدورة الحياتية ───────────────────────── */
+    /* ───────────────────────── الجسر ───────────────────────── */
 
     private class Bridge {
         @JavascriptInterface
@@ -362,7 +470,15 @@ public class MainActivity extends Activity {
         public boolean online() {
             return MainActivity.this.online();
         }
+
+        /** تناديه الصفحة عند اكتمال التهيئة — يخفي شاشة التحميل */
+        @JavascriptInterface
+        public void ready() {
+            runOnUiThread(MainActivity.this::markReady);
+        }
     }
+
+    /* ───────────────────────── الدورة الحياتية ───────────────────────── */
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -388,14 +504,13 @@ public class MainActivity extends Activity {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            if (webView != null && webView.canGoBack()) {
-                webView.goBack();
+            if (showingError) {
+                attempt = 0;
+                startLoading();
                 return true;
             }
-            if (showingError) {
-                recoveries = 0;
-                createWebView();
-                load();
+            if (webView != null && webView.canGoBack()) {
+                webView.goBack();
                 return true;
             }
         }
@@ -416,7 +531,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (watchdog != null) ui.removeCallbacks(watchdog);
+        if (loadTimeout != null) ui.removeCallbacks(loadTimeout);
         if (webView != null) {
             try {
                 root.removeView(webView);

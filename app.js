@@ -558,7 +558,7 @@ async function submitOrder(order){
 }
 
 // Init
-try { window.__yafaReady = true; } catch (e) {}
+try { window.__yafaReady = true; if (window.YafaApp && window.YafaApp.ready) window.YafaApp.ready(); } catch (e) {}
 syncCurrencyUI();
 renderProducts(); renderCart(); updateCounts();
 if(window.yafaApi) { loadProducts(); loadRates(); }
