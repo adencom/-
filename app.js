@@ -31,7 +31,63 @@ let activeFilter = 'all';
 let searchQuery = '';
 let sortMode = 'featured';
 
-const fmt = n => '$' + n.toFixed(2);
+/* ── العملات: الأسعار داخل المتجر والقاعدة بالدولار، والتحويل للعرض فقط ── */
+let CURRENCY = (function(){ try { return yafaStore.getItem('yafa_currency') || 'USD'; } catch(e){ return 'USD'; } })();
+
+function currencies(){ return window.YAFA_CURRENCIES || {}; }
+function currentCurrency(){
+  const all = currencies();
+  return all[CURRENCY] || all.USD || { code:'USD', symbol:'$', rate:1, decimals:2, position:'before' };
+}
+function fmt(n){
+  const c = currentCurrency();
+  let v = Number(n || 0) * (Number(c.rate) || 1);
+  if (c.round) v = Math.round(v / c.round) * c.round;
+  const num = v.toLocaleString('en-US', {
+    minimumFractionDigits: c.decimals == null ? 2 : c.decimals,
+    maximumFractionDigits: c.decimals == null ? 2 : c.decimals
+  });
+  return c.position === 'before' ? c.symbol + num : num + ' ' + c.symbol;
+}
+function setCurrency(code){
+  const all = currencies();
+  if (!all[code]) return;
+  CURRENCY = code;
+  try { yafaStore.setItem('yafa_currency', code); } catch(e){}
+  syncCurrencyUI();
+  try { renderProducts(); } catch(e){}
+  try { renderCart(); } catch(e){}
+  try { if (typeof quickId !== 'undefined' && quickId) quickView(quickId); } catch(e){}
+  if (typeof toast === 'function') toast('العملة: ' + all[code].label);
+}
+function syncCurrencyUI(){
+  const sel = document.getElementById('currencySelect');
+  if (sel) sel.value = CURRENCY;
+  document.querySelectorAll('.currency-opt').forEach(b => {
+    const on = b.dataset.cur === CURRENCY;
+    b.classList.toggle('bg-ink', on);
+    b.classList.toggle('text-cream', on);
+    b.classList.toggle('border-ink', on);
+  });
+  const c = currentCurrency();
+  document.querySelectorAll('.rate-note').forEach(el => {
+    el.textContent = CURRENCY === 'USD'
+      ? 'الأسعار بالدولار الأمريكي'
+      : `الأسعار محوّلة تقريبيًا • 1$ = ${Number(c.rate).toLocaleString('en-US')} ${c.symbol} — الدفع يُحتسب بالدولار`;
+  });
+}
+async function loadRates(){
+  try {
+    if (!window.yafaApi || !window.yafaApi.settings) return;
+    const data = await window.yafaApi.settings();
+    const rates = data && data.rates;
+    if (!rates) return;
+    ['USD','SAR','YER'].forEach(k => {
+      if (rates[k] && window.YAFA_CURRENCIES[k]) window.YAFA_CURRENCIES[k].rate = Number(rates[k]);
+    });
+    renderProducts(); renderCart(); syncCurrencyUI();
+  } catch (e) { /* تبقى النسب الافتراضية */ }
+}
 const $ = id => document.getElementById(id);
 
 function saveCart(){ try{ yafaStore.setItem('yafa_cart', JSON.stringify(cart)); }catch(e){} }
@@ -503,5 +559,6 @@ async function submitOrder(order){
 
 // Init
 try { window.__yafaReady = true; } catch (e) {}
+syncCurrencyUI();
 renderProducts(); renderCart(); updateCounts();
-if(window.yafaApi) loadProducts();
+if(window.yafaApi) { loadProducts(); loadRates(); }

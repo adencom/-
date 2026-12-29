@@ -31,6 +31,7 @@
 - إتمام طلب يُحفظ في قاعدة البيانات (`place_order`) مع شحن 8$.
 - **صور المنتجات بأبعادها الأصلية** بدون قص (صنف `.pimg`).
 - **السعر يتبع الوزن تلقائيًا** (250غ / 500غ / 1كغ) في العرض السريع والسلة والطلبات.
+- **تعدد العملات**: دولار ($) / ريال سعودي (ر.س) / ريال يمني (ر.ي) — محدد في الشريط العلوي والقائمة الجوّالة، ويُحفظ لكل زائر. الأسعار في القاعدة بالدولار والتحويل للعرض فقط.
 - تصميم متجاوب لا يُخفي السلة ولا يقص أزرار الفلاتر على الجوال.
 - مشاركة برابط عام صحيح (وليس رابط المعاينة).
 
@@ -61,6 +62,7 @@
 
 - الجداول: `products`, `orders`, `order_items` — **RLS مُفعّل على الثلاثة**.
 - عمود `weight_prices jsonb` في `products` (افتراضي `[]` = حساب تلقائي)، مطبَّق فعليًا.
+- جدول `store_settings` لنسب العملات + `public_settings()` (قراءة عامة) و`admin_set_rates()` (تعديل محمي).
 - RPCs: `admin_check`, `admin_products`, `admin_save_product`, `admin_delete_product`, `admin_orders`, `admin_update_order_status`, `admin_set_password`, `place_order`.
 - ملفات المرجع في المستودع: `supabase/schema.sql`, `supabase/admin.sql`, و`supabase/migrations/2026-12-28-weight-prices.sql`.
 

@@ -89,6 +89,7 @@ async function refreshAll() {
     renderOverview();
     renderOrders();
     renderProductsTable();
+    loadRatesAdmin();
   } catch (err) {
     if (handleAuthError(err)) return;
     toast('تعذر تحميل البيانات: ' + err.message, true);
@@ -151,6 +152,30 @@ function renderOverview() {
     </div>`).join('') : `<p class="text-sm text-coffee/50 py-6 text-center">لا مبيعات بعد</p>`;
 }
 
+
+
+/* ─────────── أسعار صرف العملات ─────────── */
+async function loadRatesAdmin() {
+  try {
+    const data = await window.yafaApi.settings();
+    const r = (data && data.rates) || {};
+    if (r.SAR && $('rateSAR')) $('rateSAR').value = r.SAR;
+    if (r.YER && $('rateYER')) $('rateYER').value = r.YER;
+  } catch (e) { /* تجاهل */ }
+}
+async function saveRates() {
+  const SAR = Number($('rateSAR').value), YER = Number($('rateYER').value);
+  if (!(SAR > 0) || !(YER > 0)) { toast('أدخل قيمًا صحيحة للنسب', true); return; }
+  try {
+    const v = await window.yafaApi.rpc('admin_set_rates', { p_password: PW, p_rates: { SAR, YER } });
+    if ($('rateSAR')) $('rateSAR').value = v.SAR;
+    if ($('rateYER')) $('rateYER').value = v.YER;
+    toast('تم حفظ أسعار الصرف ✓');
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    toast('تعذر الحفظ: ' + err.message, true);
+  }
+}
 
 /* ─────────── نطاق زمني + رسم المبيعات + تصدير ─────────── */
 let RANGE = 'all';

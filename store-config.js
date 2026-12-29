@@ -4,6 +4,13 @@ window.YAFA_DB = {
   key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF4eGxwZWhwdHJkeGNuZWJsampmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MTk1NTMsImV4cCI6MjExMzk5NTU1M30.D9YxbtYanUFNAIlsNg31UBBh_D_QZ4n5n_Ehk68giTY'
 };
 
+// عملات العرض — النسبة إلى الدولار (قاعدة البيانات هي المصدر عند توفرها)
+window.YAFA_CURRENCIES = {
+  USD: { code: 'USD', label: 'دولار أمريكي', short: 'دولار', symbol: '$',    rate: 1,    decimals: 2, position: 'before' },
+  SAR: { code: 'SAR', label: 'ريال سعودي',  short: 'سعودي', symbol: 'ر.س', rate: 3.75, decimals: 2, position: 'after'  },
+  YER: { code: 'YER', label: 'ريال يمني',   short: 'يمني',  symbol: 'ر.ي', rate: 1900, decimals: 0, round: 50, position: 'after' }
+};
+
 window.yafaApi = {
   headers() {
     return {
@@ -28,6 +35,15 @@ window.yafaApi = {
       throw err;
     }
     return data;
+  },
+  async settings() {
+    const res = await fetch(`${window.YAFA_DB.url}/rest/v1/rpc/public_settings`, {
+      method: 'POST',
+      headers: this.headers(),
+      body: '{}'
+    });
+    if (!res.ok) throw new Error('settings_failed');
+    return res.json();
   },
   async products() {
     const res = await fetch(`${window.YAFA_DB.url}/rest/v1/products?select=*&is_active=eq.true&order=id.asc`, {
