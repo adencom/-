@@ -55,6 +55,10 @@ jobs:
           cp dist/yafa-golden-coffee.apk "dist/yafa-golden-coffee-$V.apk"
           cp dist/yafa-golden-coffee.aab "dist/yafa-golden-coffee-$V.aab"
 
+          # نسخة مضغوطة (للبريد أو المشاركة) — تُرفع في صفحة الإصدار فقط، لا تُودَع في المستودع
+          (cd dist && zip -9 -q yafa-golden-coffee.zip yafa-golden-coffee.apk)
+          ls -lh dist/yafa-golden-coffee.zip
+
           SHA=$(sha256sum dist/yafa-golden-coffee.apk | cut -d' ' -f1)
           SIZE=$(stat -c%s dist/yafa-golden-coffee.apk)
           mkdir -p download
@@ -112,13 +116,14 @@ jobs:
 
             **الإصدار:** `${{ env.YAFA_VERSION }}`
 
-            **التحميل:** `yafa-golden-coffee.apk`
+            **التحميل:** `yafa-golden-coffee.apk` أو المضغوط `yafa-golden-coffee.zip`
             **حزمة Google Play:** `yafa-golden-coffee.aab`
 
             التطبيق خفيف (يعرض المتجر مباشرة) ولا يحتوي مكتبات خارجية.
           files: |
             dist/yafa-golden-coffee.apk
             dist/yafa-golden-coffee.aab
+            dist/yafa-golden-coffee.zip
             dist/yafa-golden-coffee-${{ env.YAFA_VERSION }}.apk
             dist/yafa-golden-coffee-${{ env.YAFA_VERSION }}.aab
           make_latest: true
