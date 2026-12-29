@@ -97,20 +97,25 @@ async function refreshAll() {
 
 /* ─────────── نظرة عامة ─────────── */
 function renderOverview() {
-  const valid = ORDERS.filter(o => o.status !== 'cancelled');
+  syncRangeChips(RANGE);
+  const scoped = ORDERS.filter(inRange);
+  const valid = scoped.filter(o => o.status !== 'cancelled');
   const revenue = valid.reduce((s, o) => s + Number(o.total || 0), 0);
-  const pending = ORDERS.filter(o => o.status === 'pending').length;
+  const pending = scoped.filter(o => o.status === 'pending').length;
   const active = PRODUCTS.filter(p => p.is_active);
   const low = active.filter(p => Number(p.stock) <= 15).length;
 
   $('statRevenue').textContent = fmt(revenue);
-  $('statOrders').textContent = fmtInt(ORDERS.length);
+  $('statOrders').textContent = fmtInt(scoped.length);
   $('statPending').textContent = fmtInt(pending);
   $('statProducts').textContent = fmtInt(active.length);
   $('statLow').textContent = fmtInt(low);
   $('statAov').textContent = valid.length ? fmt(revenue / valid.length) : '$0';
 
-  $('recentOrders').innerHTML = ORDERS.slice(0, 5).map(o => {
+  if ($('overviewDate')) $('overviewDate').textContent = 'الفترة: ' + rangeLabel();
+  renderSalesChart();
+
+  $('recentOrders').innerHTML = scoped.slice(0, 5).map(o => {
     const s = STATUS[o.status] || STATUS.pending;
     return `
     <div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-gold/15 hover:bg-cream/70 transition">
@@ -126,7 +131,7 @@ function renderOverview() {
   }).join('') || `<p class="text-sm text-coffee/50 py-6 text-center">لا توجد طلبات بعد</p>`;
 
   const sold = {};
-  ORDERS.forEach(o => (o.items || []).forEach(i => {
+  scoped.forEach(o => (o.items || []).forEach(i => {
     const key = i.product_name;
     sold[key] = sold[key] || { qty: 0, total: 0 };
     sold[key].qty += Number(i.qty || 0);
@@ -144,6 +149,101 @@ function renderOverview() {
         <div class="h-full gold-grad" style="width:${Math.max(8, (v.qty / maxQty) * 100)}%"></div>
       </div>
     </div>`).join('') : `<p class="text-sm text-coffee/50 py-6 text-center">لا مبيعات بعد</p>`;
+}
+
+
+/* ─────────── نطاق زمني + رسم المبيعات + تصدير ─────────── */
+let RANGE = 'all';
+
+function orderDate(o) {
+  const t = Date.parse(o && o.created_at);
+  return isNaN(t) ? null : new Date(t);
+}
+function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+function inRange(o) {
+  if (RANGE === 'all') return true;
+  const d = orderDate(o);
+  if (!d) return false;
+  const now = new Date();
+  if (RANGE === 'today') return d.getTime() >= startOfDay(now).getTime();
+  const days = RANGE === '7' ? 7 : 30;
+  const from = startOfDay(now); from.setDate(from.getDate() - (days - 1));
+  return d.getTime() >= from.getTime();
+}
+function rangeLabel() {
+  return RANGE === 'today' ? 'اليوم' : RANGE === '7' ? 'آخر ٧ أيام' : RANGE === '30' ? 'آخر ٣٠ يومًا' : 'كل الفترات';
+}
+function syncRangeChips(r) {
+  document.querySelectorAll('.range-chip').forEach(b => {
+    const on = b.dataset.range === r;
+    b.classList.toggle('bg-ink', on);
+    b.classList.toggle('text-cream', on);
+    b.classList.toggle('text-coffee/60', !on);
+  });
+}
+function setRange(r) {
+  RANGE = r;
+  syncRangeChips(r);
+  renderOverview();
+}
+function renderSalesChart() {
+  const wrap = document.getElementById('salesChart');
+  const daysWrap = document.getElementById('salesChartDays');
+  const summary = document.getElementById('chartSummary');
+  if (!wrap || !daysWrap) return;
+
+  const N = 14, today = startOfDay(new Date());
+  const days = [];
+  for (let i = N - 1; i >= 0; i--) { const d = new Date(today); d.setDate(d.getDate() - i); days.push(d); }
+
+  const sums = days.map(d => ORDERS
+    .filter(o => o.status !== 'cancelled')
+    .filter(o => { const od = orderDate(o); return od && startOfDay(od).getTime() === d.getTime(); })
+    .reduce((s, o) => s + Number(o.total || 0), 0));
+
+  const total = sums.reduce((a, b) => a + b, 0);
+  const max = Math.max(1, ...sums);
+  if (summary) summary.textContent = total > 0 ? `${fmt(total)} خلال ${N} يومًا` : 'لا مبيعات في هذه الفترة';
+
+  wrap.innerHTML = sums.map((v, i) => {
+    const h = v > 0 ? Math.max(6, Math.round((v / max) * 100)) : 2;
+    const d = days[i];
+    const label = d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' });
+    return `<div class="flex-1 flex items-end h-full" title="${label} — ${fmt(v)}">
+      <div class="w-full rounded-t-md ${v > 0 ? 'gold-grad' : 'bg-sand'}" style="height:${h}%"></div>
+    </div>`;
+  }).join('');
+
+  daysWrap.innerHTML = days.map((d, i) => {
+    const show = i === days.length - 1 || i % 3 === 0;
+    return `<div class="flex-1 text-center text-[9px] font-bold text-coffee/40">${show ? d.getDate() : ''}</div>`;
+  }).join('');
+}
+
+function exportOrdersCsv() {
+  const rows = [['رقم الطلب', 'التاريخ', 'العميل', 'الهاتف', 'العنوان', 'الحالة', 'الأصناف', 'الإجمالي', 'المنتجات']];
+  const S = { pending: 'بانتظار التأكيد', confirmed: 'مؤكد', shipped: 'تم الشحن', delivered: 'تم التسليم', cancelled: 'ملغى' };
+  ORDERS.filter(inRange).forEach(o => {
+    const items = (o.items || []).map(i => `${i.product_name} ×${i.qty}${i.weight ? ' (' + i.weight + ')' : ''}`).join(' | ');
+    const d = orderDate(o);
+    rows.push([
+      o.order_code || '', d ? d.toISOString().slice(0, 16).replace('T', ' ') : '',
+      o.customer_name || '', o.customer_phone || '', o.customer_address || '',
+      S[o.status] || o.status || '', (o.items || []).length, Number(o.total || 0).toFixed(2), items
+    ]);
+  });
+  const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  try {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `yafa-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('تم تصدير ' + (rows.length - 1) + ' طلب ✓');
+  } catch (e) {
+    toast('تعذر التصدير — جرّب من متصفح آخر');
+  }
 }
 
 /* ─────────── الطلبات ─────────── */
