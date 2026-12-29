@@ -26,6 +26,18 @@
 
 <main class="max-w-3xl mx-auto px-4 py-8">
 
+  <div id="browserBanner" class="hidden mb-6 rounded-3xl border border-gold/60 bg-goldlight/60 p-5 text-center">
+    <p class="font-bold text-[15px] mb-1">تفتح الصفحة داخل واتساب أو تيليجرام؟</p>
+    <p class="text-[13.5px] leading-7 text-coal/75 mb-3">
+      متصفح تطبيقات المحادثة <b>لا يسمح بتنزيل ملفات APK</b> — لهذا زر التحميل لا يبدأ.
+      اضغط الزر التالي لتُفتح نفس الصفحة في متصفح كروم، ثم اضغط «تحميل ملف التطبيق».
+    </p>
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <button type="button" onclick="yafaOpenInBrowser()" class="btn-gold px-5 py-3 rounded-full text-sm">فتح في متصفح كروم</button>
+      <button type="button" onclick="yafaCopyApkLink(this)" class="px-5 py-3 rounded-full text-sm font-bold border border-gold/50 hover:bg-white transition">نسخ رابط الملف</button>
+    </div>
+  </div>
+
   <div class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-sand text-center mb-6">
     <div class="w-16 h-16 mx-auto mb-4 rounded-2xl gold-grad flex items-center justify-center text-3xl">⬇️</div>
     <h1 class="font-serif-ar text-2xl md:text-3xl font-bold mb-2">تطبيق أندرويد</h1>
@@ -36,6 +48,8 @@
       تحميل ملف التطبيق (APK)
     </a>
 
+    <p class="text-[11.5px] text-coal/45 mt-3">الرابط المباشر للملف (انسخه وافتحه في كروم):</p>
+    <p class="text-[11.5px] text-golddark mt-1 break-all" dir="ltr"><span id="apkDirectUrl">download/yafa-golden-coffee.apk</span></p>
     <p class="text-[11px] text-coal/40 mt-4 break-all" dir="ltr">SHA-256: <span id="apkSha">يُحمَّل من آخر بناء…</span></p>
     <p class="text-[12px] text-coal/50 mt-2">إذا كان حجم الملف الذي نزّلته مختلفًا عن <b id="apkSizeShort">2.9 MB</b> فالتحميل لم يكتمل — أعد التنزيل.</p>
 
@@ -118,7 +132,18 @@
 </footer>
 
 
+<script src="pwa.js?v=12"></script>
 <script>
+/* إظهار تنبيه متصفحات المحادثة + الرابط المباشر */
+try {
+  if (window.yafaInMessenger) {
+    var bb = document.getElementById('browserBanner');
+    if (bb) bb.classList.remove('hidden');
+  }
+  var du = document.getElementById('apkDirectUrl');
+  if (du && window.yafaApkUrl) du.textContent = window.yafaApkUrl();
+} catch (e) {}
+
 /* تحديث بيانات الملف تلقائيًا من آخر بناء */
 fetch('download/apk-info.json', {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
   if (!d) return;
