@@ -263,10 +263,13 @@ function renderNotifLog(list) {
   box.innerHTML = list.map(n => {
     const s = ST[n.status] || [n.status, 'bg-gray-100 text-gray-600'];
     const d = n.created_at ? new Date(n.created_at).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    const why = n.status === 'failed' && /too many requests|503|403/i.test(String(n.detail || ''))
+      ? 'تجاوز حد CallMeBot المجاني (١٦ رسالة/٤ ساعات) — أعد الإرسال لاحقًا'
+      : (n.detail || '');
     return `<div class="flex items-start justify-between gap-2 bg-cream/60 border border-gold/15 rounded-xl px-3 py-2">
       <div class="min-w-0">
-        <p class="text-[12px] font-bold">💬 واتساب${n.order_code ? ' · <span dir="ltr">' + esc(n.order_code) + '</span>' : ''}</p>
-        ${n.detail ? `<p class="text-[10.5px] text-coffee/45 truncate" dir="ltr" style="text-align:right">${esc(String(n.detail).slice(0, 90))}</p>` : ''}
+        <p class="text-[12px] font-bold">${n.event === 'cancel' ? '✕ إلغاء' : '🛎️ طلب'} · 💬 واتساب${n.order_code ? ' · <span dir="ltr">' + esc(n.order_code) + '</span>' : ''}</p>
+        ${why ? `<p class="text-[10.5px] text-coffee/45 truncate" dir="ltr" style="text-align:right">${esc(String(why).slice(0, 90))}</p>` : ''}
       </div>
       <div class="text-left shrink-0">
         <span class="text-[10.5px] font-black px-2 py-0.5 rounded-full ${s[1]}">${s[0]}</span>

@@ -1,6 +1,6 @@
 // إشعارات الطلبات — جولدن يافع كوفي — **واتساب فقط**
-// أُلغيت رسائل البريد الإلكتروني بطلب المالك (2026-12-29): تُرسَل رسالة واتساب واحدة
-// إلى رقم المبيعات بعد كل طلب جديد عبر CallMeBot أو Webhook عام.
+// حدثان: new (طلب جديد) و cancel (ألغى العميل طلبه من المتجر).
+// أُلغيت رسائل البريد الإلكتروني بطلب المالك: تُرسَل رسالة واتساب واحدة إلى رقم المبيعات.
 // يُستدعى من مُشغّل قاعدة البيانات (pg_net) ويُحمى بسرّ في الترويسة x-notify-secret.
 // بلا مكتبات خارجية — PostgREST عبر fetch فقط، ليبدأ التشغيل دائمًا بلا أخطاء استيراد.
 
@@ -8,6 +8,12 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "content-type, x-notify-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const BROWSER_HEADERS = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Safari/537.36",
+  "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "Accept-Language": "ar,en;q=0.9",
 };
 
 const SB_URL = Deno.env.get("SUPABASE_URL") || "";
@@ -53,17 +59,38 @@ function itemLines(items) {
   });
 }
 
+function customerBlock(order) {
+  return [
+    "👤 العميل: " + (order.customer_name || "—"),
+    "📞 الجوال: " + (order.phone || "—"),
+    "📍 العنوان: " + (order.address || "—") + (order.country ? " — " + order.country : ""),
+  ];
+}
+
+function cancelText(order) {
+  return [
+    "✕ إلغاء طلب — جولدن يافع كوفي",
+    "ألغى العميل طلبه بنفسه من المتجر.",
+    "",
+    "رقم الطلب: " + order.order_code,
+    "وقت الإلغاء: " + when(),
+    "",
+    ...customerBlock(order),
+    "",
+    "الإجمالي الملغى: " + money(order.total),
+    "لا تشحنه ولا تحصّل أي مبلغ.",
+  ].join("\n");
+}
+
 function waText(order, items) {
   const parts = [
     "🛎️ طلب جديد في متجر جولدن يافع كوفي",
     "رقم الطلب: " + order.order_code,
     "الوقت: " + when(),
     "",
-    "👤 العميل: " + (order.customer_name || "—"),
-    "📞 الجوال: " + (order.phone || "—"),
-    "📧 البريد: " + (order.email || "—"),
-    "📍 العنوان: " + (order.address || "—") + (order.country ? " — " + order.country : ""),
+    ...customerBlock(order),
   ];
+  if (order.email) parts.push("📧 " + order.email);
   if (order.notes) parts.push("📝 ملاحظات: " + order.notes);
   parts.push("", "المنتجات:");
   parts.push(...itemLines(items));
@@ -75,13 +102,22 @@ function waText(order, items) {
 }
 
 async function sendCallMeBot(cfg, text) {
+  const url = "https://api.callmebot.com/whatsapp.php?phone=" + encodeURIComponent(String(cfg.whatsapp_to)) +
+    "&text=" + encodeURIComponent(text) + "&apikey=" + encodeURIComponent(String(cfg.callmebot_key));
   try {
-    const url = "https://api.callmebot.com/whatsapp.php?phone=" + encodeURIComponent(String(cfg.whatsapp_to)) +
-      "&text=" + encodeURIComponent(text) + "&apikey=" + encodeURIComponent(String(cfg.callmebot_key));
-    const res = await fetch(url);
-    const t = await res.text();
-    const ok = res.ok && !/error|invalid|not allowed/i.test(t);
-    return { channel: "whatsapp", status: ok ? "sent" : "failed", detail: (res.status + " " + t).slice(0, 400) };
+    let res = await fetch(url, { headers: BROWSER_HEADERS });
+    let body = await res.text();
+    // إعادة محاولة واحدة إن رُفض الطلب (حجب مؤقت / ضغط لحظي)
+    if (!res.ok) {
+      await new Promise((r) => setTimeout(r, 1500));
+      res = await fetch(url, { headers: BROWSER_HEADERS });
+      body = await res.text();
+    }
+    return {
+      channel: "whatsapp",
+      status: res.ok ? "sent" : "failed",
+      detail: (res.status + " " + body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).slice(0, 400),
+    };
   } catch (e) {
     return { channel: "whatsapp", status: "failed", detail: String(e && e.message).slice(0, 400) };
   }
@@ -116,6 +152,7 @@ Deno.serve(async (req) => {
   if (!cfg.enabled) return json({ ok: true, skipped: "disabled" });
 
   const isTest = !!body.test;
+  const event = body.event === "cancel" ? "cancel" : "new";
   let order = null;
   let items = [];
 
@@ -124,13 +161,15 @@ Deno.serve(async (req) => {
     const oRes = await rest("orders?select=*&id=eq." + encodeURIComponent(body.order_id));
     order = Array.isArray(oRes.data) ? oRes.data[0] : null;
     if (!order) return json({ ok: false, error: "order_not_found" }, 404);
-    const iRes = await rest("order_items?select=*&order_id=eq." + encodeURIComponent(body.order_id));
-    items = Array.isArray(iRes.data) ? iRes.data : [];
+    if (event === "new") {
+      const iRes = await rest("order_items?select=*&order_id=eq." + encodeURIComponent(body.order_id));
+      items = Array.isArray(iRes.data) ? iRes.data : [];
+    }
   }
 
   const text = isTest
     ? "🔔 رسالة تجريبية — إشعارات واتساب لمتجر جولدن يافع كوفي تعمل الآن ✅"
-    : waText(order, items);
+    : (event === "cancel" ? cancelText(order) : waText(order, items));
 
   let result;
   if (cfg.callmebot_key) result = await sendCallMeBot(cfg, text);
@@ -145,9 +184,10 @@ Deno.serve(async (req) => {
         channel: "whatsapp",
         status: result.status,
         detail: result.detail,
+        event,
       }]),
     });
   }
 
-  return json({ ok: true, test: isTest, order_code: order ? order.order_code : null, channel: "whatsapp", result });
+  return json({ ok: true, test: isTest, event, order_code: order ? order.order_code : null, channel: "whatsapp", result });
 });
