@@ -410,12 +410,157 @@ async function placeOrder(e){
     ));
   }
 
+  lastOrder = { code: code, phone: order.phone || '' };
+  rememberOrder(lastOrder);
+  resetSuccessCancelUI();
+
   closeCheckout();
   $('successModal').classList.remove('hidden'); $('successModal').classList.add('flex');
   cart = []; saveCart(); updateCounts(); renderCart();
   e.target.reset();
 }
 function closeSuccess(){ $('successModal').classList.add('hidden'); $('successModal').classList.remove('flex'); document.body.style.overflow=''; }
+
+/* ─────────── إلغاء الطلب من جهة العميل ─────────── */
+let lastOrder = null;
+
+const ORDER_STATUS_AR = {
+  pending:   { ar: 'بانتظار التأكيد', cls: 'bg-amber-100 text-amber-800 border-amber-200', ico: '⏳' },
+  confirmed: { ar: 'مؤكد',            cls: 'bg-blue-100 text-blue-800 border-blue-200',    ico: '✓' },
+  shipped:   { ar: 'تم الشحن',        cls: 'bg-indigo-100 text-indigo-800 border-indigo-200', ico: '🚚' },
+  delivered: { ar: 'تم التسليم',      cls: 'bg-emerald-100 text-emerald-800 border-emerald-200', ico: '📦' },
+  cancelled: { ar: 'ملغى',            cls: 'bg-red-100 text-red-700 border-red-200',       ico: '✕' }
+};
+
+const ORDER_ERRORS = {
+  order_not_found: 'لم نجد طلبًا بهذا الرقم مع هذا الجوال. تأكد من رقم الطلب والجوال الذي طلبت به.',
+  cannot_cancel:   'لا يمكن إلغاء الطلب بعد شحنه. تواصل مع خدمة العملاء وسنساعدك.',
+  code_required:   'أدخل رقم الطلب.',
+  phone_required:  'أدخل رقم الجوال الذي طلبت به.',
+  invalid_phone:   'رقم الجوال غير صحيح.'
+};
+
+function orderErrorText(err){
+  const m = (err && err.message) || '';
+  for(const k in ORDER_ERRORS){ if(m.indexOf(k) !== -1) return ORDER_ERRORS[k]; }
+  return 'تعذر تنفيذ الطلب الآن. تحقق من الاتصال وحاول مرة أخرى.';
+}
+
+function rememberOrder(o){
+  try{ yafaStore.setItem('yafa_last_order', JSON.stringify({ code: o.code, phone: o.phone })); }catch(e){}
+}
+function savedOrder(){
+  try{ return JSON.parse(yafaStore.getItem('yafa_last_order') || 'null'); }catch(e){ return null; }
+}
+
+function resetSuccessCancelUI(){
+  const btn = $('successCancelBtn'); if(btn){ btn.disabled = false; btn.textContent = 'إلغاء الطلب'; btn.classList.remove('hidden'); }
+  const note = $('successCancelNote'); if(note){ note.classList.add('hidden'); note.textContent = ''; }
+}
+
+function successCancelNote(msg){
+  const note = $('successCancelNote');
+  if(!note) return;
+  note.textContent = msg;
+  note.classList.remove('hidden');
+}
+
+async function cancelLastOrder(){
+  const o = lastOrder || savedOrder();
+  if(!o || !o.code){ toast('تعذر معرفة رقم الطلب — استخدم «تتبّع طلب سابق».'); return; }
+  if(!o.phone){ openTrack(); return; }
+  if(!confirm('هل تريد إلغاء الطلب ' + o.code + '؟')) return;
+
+  const btn = $('successCancelBtn');
+  const label = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = 'جارٍ الإلغاء…'; }
+  try{
+    const res = await window.yafaApi.rpc('cancel_order', { p_code: o.code, p_phone: o.phone });
+    if(btn){ btn.classList.add('hidden'); btn.disabled = false; btn.textContent = label; }
+    successCancelNote(res && res.already
+      ? 'هذا الطلب ملغى مسبقًا ✓'
+      : 'تم إلغاء الطلب ' + o.code + ' بنجاح. لن يتم الشحن ولن يُطالب بأي مبلغ. شكرًا لك.');
+    toast('تم إلغاء الطلب ✓');
+  }catch(err){
+    if(btn){ btn.disabled = false; btn.textContent = label; }
+    successCancelNote(orderErrorText(err));
+    toast('تعذر إلغاء الطلب');
+  }
+}
+
+function openTrack(){
+  const last = savedOrder() || lastOrder;
+  if(last){
+    if($('trkCode') && !$('trkCode').value) $('trkCode').value = last.code || '';
+    if($('trkPhone') && !$('trkPhone').value) $('trkPhone').value = last.phone || '';
+  }
+  $('successModal').classList.add('hidden'); $('successModal').classList.remove('flex');
+  $('trackModal').classList.remove('hidden'); $('trackModal').classList.add('flex');
+  document.body.style.overflow = 'hidden';
+  if($('trkResult')){ $('trkResult').innerHTML = ''; $('trkResult').classList.add('hidden'); }
+}
+function closeTrack(){
+  if($('trackModal')){ $('trackModal').classList.add('hidden'); $('trackModal').classList.remove('flex'); }
+  document.body.style.overflow = '';
+}
+
+async function lookupMyOrder(e){
+  if(e) e.preventDefault();
+  const code = ($('trkCode').value || '').trim().toUpperCase();
+  const phone = ($('trkPhone').value || '').trim();
+  const box = $('trkResult');
+  box.classList.remove('hidden');
+  box.innerHTML = '<p class="text-sm font-bold text-coffee/60 text-center py-3">جارٍ البحث…</p>';
+
+  try{
+    const o = await window.yafaApi.rpc('order_lookup', { p_code: code, p_phone: phone });
+    if(!o || !o.order_code){ throw new Error('order_not_found'); }
+    rememberOrder({ code: o.order_code, phone: phone });
+    box.innerHTML = renderTrackResult(o, code, phone);
+  }catch(err){
+    box.innerHTML = '<div class="bg-red-50 border border-red-200 rounded-2xl px-4 py-3 text-[12.5px] font-bold text-red-700 leading-relaxed">'
+      + orderErrorText(err) + '</div>';
+  }
+}
+
+function renderTrackResult(o, code, phone){
+  const st = ORDER_STATUS_AR[o.status] || { ar: o.status, cls: 'bg-gray-100 text-gray-700 border-gray-200', ico: '•' };
+  const when = o.created_at ? new Date(o.created_at).toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+  return `<div class="bg-white border border-gold/25 rounded-2xl p-4">
+      <div class="flex items-center justify-between gap-2">
+        <p class="font-black text-sm" dir="ltr">${orderEsc(o.order_code)}</p>
+        <span class="text-[11.5px] font-black px-2.5 py-1 rounded-full border ${st.cls}">${st.ico} ${st.ar}</span>
+      </div>
+      <p class="text-[12px] text-coffee/60 font-bold mt-1.5">الإجمالي: <b class="text-golddark">$${Number(o.total || 0).toFixed(2)}</b>${o.items_count ? ' · ' + o.items_count + ' منتج' : ''}</p>
+      ${when ? `<p class="text-[11.5px] text-coffee/50 mt-0.5">${when}</p>` : ''}
+      ${o.can_cancel
+        ? `<button type="button" onclick="cancelFromTrack('${orderEsc(code)}','${orderEsc(phone)}')"
+                   class="mt-3 w-full py-2.5 rounded-full text-sm font-black border border-red-300 text-red-700 hover:bg-red-50 transition">إلغاء الطلب</button>`
+        : `<p class="mt-3 text-[11.5px] font-bold ${o.status === 'cancelled' ? 'text-red-700' : 'text-coffee/55'} leading-relaxed">${
+            o.status === 'cancelled' ? 'هذا الطلب ملغى — لن يتم شحنه.'
+            : 'لا يمكن الإلغاء بعد الشحن. تواصل مع خدمة العملاء إن كان لديك استفسار.'
+          }</p>`}
+    </div>`;
+}
+
+async function cancelFromTrack(code, phone){
+  if(!confirm('هل تريد إلغاء الطلب ' + code + '؟')) return;
+  const box = $('trkResult');
+  try{
+    await window.yafaApi.rpc('cancel_order', { p_code: code, p_phone: phone });
+    const o = await window.yafaApi.rpc('order_lookup', { p_code: code, p_phone: phone });
+    box.innerHTML = '<div class="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 text-[12.5px] font-bold text-emerald-800 mb-3">تم إلغاء الطلب بنجاح ✓ لن يتم الشحن ولن يُطالب بأي مبلغ.</div>'
+      + renderTrackResult(o || { order_code: code, status: 'cancelled', total: 0, can_cancel: false }, code, phone);
+    toast('تم إلغاء الطلب ✓');
+  }catch(err){
+    box.innerHTML = '<div class="bg-red-50 border border-red-200 rounded-2xl px-4 py-3 text-[12.5px] font-bold text-red-700 leading-relaxed">'
+      + orderErrorText(err) + '</div>';
+  }
+}
+
+function orderEsc(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 
 async function subscribe(e){
   e.preventDefault();

@@ -619,7 +619,43 @@
        class="mt-3 inline-flex items-center justify-center gap-2 max-w-full text-[12.5px] font-bold text-coffee/70 hover:text-golddark transition rounded-full border border-gold/25 px-4 py-2">
       📧 خدمة العملاء — استفسار عن الطلب: <span data-yafa-email="sales" class="truncate">abnaden972@gmail.com</span>
     </a>
-    <button onclick="closeSuccess()" class="btn-gold w-full py-3.5 rounded-full mt-5 font-black">متابعة التسوق</button>
+    <div class="flex flex-col sm:flex-row gap-2 mt-5">
+      <button onclick="closeSuccess()" class="btn-gold flex-1 py-3.5 rounded-full font-black">متابعة التسوق</button>
+      <button id="successCancelBtn" onclick="cancelLastOrder()"
+              class="flex-1 py-3.5 rounded-full font-black border border-red-300 text-red-700 hover:bg-red-50 transition">إلغاء الطلب</button>
+    </div>
+    <p id="successCancelNote" class="hidden mt-3 text-[12px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-2xl px-3 py-2 leading-relaxed"></p>
+    <button onclick="openTrack()" class="mt-3 w-full text-[12.5px] font-bold text-coffee/65 hover:text-golddark transition">
+      🔎 تتبّع طلب سابق أو إلغاؤه
+    </button>
+  </div>
+</div>
+
+<!-- ── تتبّع / إلغاء طلب ── -->
+<div id="trackModal" class="fixed inset-0 z-[65] hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-ink/80" style="backdrop-filter:blur(6px)" onclick="closeTrack()"></div>
+  <div class="relative bg-cream rounded-[28px] max-w-md w-full p-6 sm:p-7 fade-in max-h-[92vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-3 mb-1">
+      <h3 class="font-black text-xl">تتبّع طلبك</h3>
+      <button onclick="closeTrack()" class="w-9 h-9 rounded-full hover:bg-sand flex items-center justify-center shrink-0" aria-label="إغلاق">✕</button>
+    </div>
+    <p class="text-[12.5px] text-coffee/65 leading-relaxed mb-4">أدخل رقم الطلب والجوال الذي طلبت به لمعرفة الحالة — ويمكنك إلغاء الطلب ما دام لم يُشحَن.</p>
+
+    <form id="trackForm" onsubmit="lookupMyOrder(event)" class="space-y-3">
+      <div>
+        <label class="block text-[11px] font-black mb-1.5">رقم الطلب</label>
+        <input id="trkCode" required dir="ltr" placeholder="YGC-XXXXXX"
+               class="w-full bg-white border border-gold/30 rounded-2xl px-4 py-3 text-sm font-bold tracking-wide">
+      </div>
+      <div>
+        <label class="block text-[11px] font-black mb-1.5">رقم الجوال</label>
+        <input id="trkPhone" required type="tel" dir="ltr" placeholder="7XXXXXXXX"
+               class="w-full bg-white border border-gold/30 rounded-2xl px-4 py-3 text-sm">
+      </div>
+      <button type="submit" class="btn-gold w-full py-3 rounded-full text-sm font-black">عرض حالة الطلب</button>
+    </form>
+
+    <div id="trkResult" class="hidden mt-4"></div>
   </div>
 </div>
 
@@ -705,7 +741,7 @@
 <div id="toastWrap" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
 
 <script src="store-config.js?v=14"></script>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 <script src="pwa.js?v=13"></script>
 </body>
 </html>
