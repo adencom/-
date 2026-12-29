@@ -1,13 +1,24 @@
 // Yafa Golden Coffee — Store Logic
 let PRODUCTS = [
-  { id:1, name:"نانو لوت يافع الفاخر", en:"Yafa Nano Lot Reserve", cat:"nano", price:38, oldPrice:46, weight:"250غ", img:"assets/product-nano-lot.jpg", badge:"نانو لوت • محدود", rating:4.9, reviews:128, origin:"يافع — 2,350م", notes:"شوكولاتة داكنة • كرز مجفف • بهارات", desc:"أندر محاصيلنا من أعلى مدرجات يافع. معالجة بالتجفيف الشمسي، تحميص متوسط دقيق يبرز الحلاوة والتعقيد.", stock:14 },
-  { id:2, name:"قهوة يافع المختصة — تحميص متوسط", en:"Yafa Signature Medium", cat:"roasted", price:24, oldPrice:null, weight:"250غ", img:"assets/product-roasted.jpg", badge:"الأكثر مبيعاً", rating:4.8, reviews:214, origin:"يافع — 2,100م", notes:"كراميل • تفاح أحمر • مكسرات", desc:"خلطتنا الأساسية من أرابيكا يافع 100%. متوازنة وحلوة، مثالية للفلتر والقهوة العربية.", stock:42 },
-  { id:3, name:"بن يمني أخضر — للتحميص", en:"Yemen Green Beans", cat:"green", price:18, oldPrice:null, weight:"500غ", img:"assets/product-green.jpg", badge:"للمحامص", rating:4.7, reviews:56, origin:"يافع — 1,900م", notes:"أخضر خام • جاهز للتحميص", desc:"بن أخضر مختص من مزارع يافع، مجفف شمسياً. مثالي للمحامص والمهتمين بالتحميص المنزلي.", stock:30 },
-  { id:4, name:"قهوة عربية بالهيل — يافع", en:"Yafa Arabic Qahwa", cat:"qahwa", price:22, oldPrice:26, weight:"250غ", img:"assets/product-qahwa.jpg", badge:"تراثي", rating:4.9, reviews:167, origin:"يافع — تراث موكا", notes:"هيل • قرنفل • قرفة خفيفة", desc:"قهوة عربية أصيلة محمصة ومطحونة مع الهيل على الطريقة اليمنية التراثية، جاهزة للدلة.", stock:25 },
-  { id:5, name:"اسبريسو يافع الذهبي", en:"Yafa Golden Espresso", cat:"roasted", price:26, oldPrice:null, weight:"250غ", img:"assets/product-espresso.jpg", badge:"اسبريسو", rating:4.8, reviews:98, origin:"يافع — 2,200م", notes:"كاكاو • عسل • توابل دافئة", desc:"تحميص أغمق مصمم للاسبريسو، كريما غنية وقوام ممتلئ مع لمسة ذهبية مميزة.", stock:38 },
-  { id:6, name:"بوكس الهدايا الذهبي", en:"Golden Gift Box", cat:"gift", price:65, oldPrice:79, weight:"500غ ×2", img:"assets/product-gift.jpg", badge:"هدية فاخرة", rating:5.0, reviews:73, origin:"يافع — تشكيلة", notes:"نانو لوت + سيجنتشر + بطاقة", desc:"علبة هدايا فاخرة تضم كيسين من أندر محاصيلنا مع بطاقة إهداء أنيقة. مثالية للمناسبات.", stock:12 },
-  { id:7, name:"فلتر يافع — تحميص فاتح", en:"Yafa Filter Light Roast", cat:"roasted", price:25, oldPrice:null, weight:"250غ", img:"assets/product-filter.jpg", badge:"فلتر / V60", rating:4.7, reviews:84, origin:"يافع — 2,350م", notes:"برغموت • خوخ • زهور بيضاء", desc:"تحميص فاتح يبرز النكهات الزهرية والفاكهية. مثالي للـ V60 والكيمكس والاير بريس.", stock:20 },
-  { id:8, name:"موكا التراثية — يافع", en:"Yafa Heritage Mocha", cat:"qahwa", price:28, oldPrice:null, weight:"250غ", img:"assets/product-roasted.jpg", badge:"موكا", rating:4.8, reviews:112, origin:"يافع — إرث موكا", notes:"شوكولاتة • نبيذ • تراب", desc:"على طريقة موكا التاريخية: قهوة عميقة، شوكولاتية، بلمسة نبيذية خفيفة لا تُنسى.", stock:18 },
+  { id:1, name:"حبوب إسبريسو سبشل", en:"Special Espresso Beans", cat:"roasted", price:30, oldPrice:null, weight:"250غ", img:"assets/products/espresso-special-beans.jpg", badge:"اسبريسو", rating:4.8, reviews:176, origin:"يافع — 2200م", notes:"شوكولاتة داكنة • بندق • كراميل", desc:"خلطة عالمية للاسبريسو بتحميص أعمق: كريما كثيفة وقوام ممتلئ مع حلاوة كراميل ونهاية بندقية.", stock:40 },
+  { id:2, name:"قلعة القارة — قهوة مختصة", en:"Alqara Castle", cat:"roasted", price:35, oldPrice:null, weight:"250غ", img:"assets/products/alqara-castle.jpg", badge:"قهوة مختصة", rating:4.9, reviews:138, origin:"حصن القارة — يافع", notes:"شوكولاتة • تمر • جوز", desc:"من مدرجات حصن القارة التاريخية. قوام ممتلئ ونكهة شوكولاتية عميقة مع حلاوة تمر — مثالية للفلتر والقهوة العربية.", stock:28 },
+  { id:5, name:"قهوة المكسرات", en:"Nuts Coffee", cat:"roasted", price:24, oldPrice:null, weight:"250غ", img:"assets/products/nuts-coffee.jpg", badge:"بالمكسرات", rating:4.7, reviews:92, origin:"يافع — خلطة", notes:"لوز • بندق • جوز", desc:"قهوة محمصة مع مزيج مكسرات مطحونة (لوز، بندق، جوز). طريقة التحضير: ملعقة كبيرة لكل فنجان مع 120 مل حليب ساخن.", stock:30 },
+  { id:10, name:"لا هوائي", en:"Anaerobic Fermentation", cat:"roasted", price:40, oldPrice:null, weight:"250غ", img:"https://axxlpehptrdxcnebljjf.supabase.co/storage/v1/object/public/product-images/20261228060226-e6x5a3-1000501372-jpg.jpg", badge:"تخمير لا هوائي", rating:4.9, reviews:64, origin:"يافع — 2350م", notes:"فراولة • نبيذ • كاكاو", desc:"معالجة لا هوائية نادرة تمنح كوباً عطرياً مكثفاً بنكهات الفراولة والنبيذ.", stock:14 },
+  { id:11, name:"مزيج يمانيات", en:"Mazeg Yemenyat", cat:"roasted", price:30, oldPrice:null, weight:"250غ", img:"assets/products/yamaniyat.jpg", badge:"مزيج يماني", rating:4.9, reviews:214, origin:"يافع — 2000-2300م", notes:"زبيب • مشمش مجفف • عسل • برتقال", desc:"مزيج من أصناف يمنية مختصة (تيبيكا) بمعالجة طبيعية مجففة وتحميص متوسط. حلاوة عالية وحموضة طويلة ونهاية عسلية.", stock:36 },
+  { id:12, name:"قهوة يافعي (محوج)", en:"Yafei Coffee — Spices", cat:"qahwa", price:23, oldPrice:null, weight:"250غ", img:"assets/products/yafei-spices.jpg", badge:"محوج", rating:4.8, reviews:158, origin:"يافع — بهارات يافع", notes:"هيل • قرفة • قرنفل • زنجبيل", desc:"خلطة يافعي المحوجة ببهارات يمنية أصيلة: هيل، قرفة، قرنفل وزنجبيل. 250 غرام.", stock:34 },
+  { id:13, name:"قهوة تركي هيل", en:"Turkish Cardamom", cat:"qahwa", price:24, oldPrice:null, weight:"250غ", img:"assets/products/turkish-cardamom.jpg", badge:"هيل", rating:4.7, reviews:133, origin:"يافع — تركي", notes:"هيل أخضر • كاكاو • حلاوة خفيفة", desc:"طحنة تركية ناعمة مع هيل أخضر مطحون طازج. تُحضّر على الرمل أو على النار مباشرة. 250 غرام.", stock:36 },
+  { id:14, name:"قهوة فرنسي بندق", en:"Hazelnut French Coffee", cat:"roasted", price:26, oldPrice:null, weight:"250غ", img:"assets/products/hazelnut-french.jpg", badge:"بندق", rating:4.7, reviews:96, origin:"يافع — فرنسي", notes:"بندق • كراميل • حليب", desc:"قهوة فرنسية بنكهة البندق، سهلة التحضير: تُحضّر مع الحليب ساخنة أو باردة. 250 غرام.", stock:28 },
+  { id:15, name:"قهوة عربي سادة", en:"Arabian Coffee — Plain", cat:"qahwa", price:22, oldPrice:null, weight:"250غ", img:"assets/products/arabic-plain.jpg", badge:"سادة", rating:4.8, reviews:186, origin:"يافع — تراث", notes:"تحميص ذهبي • مكسرات • كراميل خفيف", desc:"قهوة عربية سادة بدون إضافات، محمصة ومطحونة على الطريقة اليمنية. 250 غرام.", stock:40 },
+  { id:16, name:"قهوة تركي فاتحة", en:"Light Turkish Coffee", cat:"qahwa", price:23, oldPrice:null, weight:"250غ", img:"assets/products/turkish-light.jpg", badge:"فاتح", rating:4.7, reviews:87, origin:"يافع — تركي فاتح", notes:"فواكه • عسل • حمضية لطيفة", desc:"طحنة تركية بتحميص فاتح تحافظ على حموضة الفواكه وحلاوة العسل. 250 غرام.", stock:26 },
+  { id:17, name:"ابتسامة مزارع", en:"Farmers Smile", cat:"roasted", price:30, oldPrice:null, weight:"250غ", img:"assets/products/farmers-smile.jpg", badge:"حصاد المزارع", rating:4.8, reviews:121, origin:"مزارع يافع الصغيرة", notes:"كرز • سكر بني • برتقال", desc:"محصول مختار من صغار المزارعين، معالجة طبيعية وتحميص متوسط فاتح يبرز الفواكه الحمراء.", stock:32 },
+  { id:18, name:"قهوة يافعي (سادة)", en:"Yafei Coffee — Plain", cat:"qahwa", price:22, oldPrice:null, weight:"250غ", img:"assets/products/yafei-plain.jpg", badge:"سادة", rating:4.8, reviews:142, origin:"يافع — تقليدي", notes:"شوكولاتة خفيفة • مكسرات", desc:"خلطة يافعي السادة بتحميص تقليدي متوازن، جاهزة للدلة أو الفنجان. 250 غرام.", stock:36 },
+  { id:19, name:"طحنة فلتر (V60)", en:"Ground Filter — V60", cat:"roasted", price:25, oldPrice:null, weight:"250غ", img:"assets/products/filter-ground-v60.jpg", badge:"V60", rating:4.8, reviews:109, origin:"يافع — 2350م", notes:"برغموت • خوخ • زهور بيضاء", desc:"مطحونة بدرجة V60 للتحضير اليدوي. تحميص فاتح يبرز الزهور والفواكه الحجرية. 250 غرام.", stock:30 },
+  { id:20, name:"اسبريسو مطحون", en:"Espresso — Ground", cat:"roasted", price:26, oldPrice:null, weight:"250غ", img:"assets/products/espresso-ground.jpg", badge:"مطحون", rating:4.8, reviews:101, origin:"يافع — اسبريسو", notes:"كاكاو • كراميل • بندق", desc:"إسبريسو مطحون مسبقاً بدرجة مناسبة لماكينة البيت، كريما غنية ونهاية كراميل. 250 غرام.", stock:30 },
+  { id:21, name:"حبوب إسبريسو ملكي", en:"Royal Espresso Beans", cat:"roasted", price:34, oldPrice:null, weight:"250غ", img:"assets/products/royal-espresso.jpg", badge:"ملكي", rating:5.0, reviews:119, origin:"يافع — إصدار ملكي", notes:"فواكه • زهور • شوكولاتة • نبيذ", desc:"إصدارنا الملكي للاسبريسو: تعقيد عطري وفواكه وطبقة شوكولاتة ونبيذية في النهاية.", stock:22 },
+  { id:22, name:"قطوي", en:"Qatawi", cat:"roasted", price:30, oldPrice:null, weight:"250غ", img:"assets/products/qatawi.jpg", badge:"تراثي", rating:4.8, reviews:147, origin:"يافع — تراث", notes:"توابل • كاكاو • عسل", desc:"نكهة قطوي التراثية: تحميص تقليدي وتوازن بين الكاكاو والتوابل مع حلاوة عسلية.", stock:30 },
+  { id:23, name:"جبل ثمر", en:"Mount Thamar", cat:"roasted", price:32, oldPrice:null, weight:"250غ", img:"assets/products/jabal-thamar.jpg", badge:"تيبيكا", rating:4.9, reviews:164, origin:"جبل ثمر — يافع", notes:"فواكه مجففة • عسل • لوز", desc:"صنف تيبيكا من مدرجات جبل ثمر. نظافة كوب عالية، حلاوة واضحة وحموضة رقيقة.", stock:26 },
+  { id:24, name:"قهوة عربية بالهيل والزعفران", en:"Arabica (Cardamom - Saffron)", cat:"qahwa", price:26, oldPrice:null, weight:"250غ", img:"assets/products/arabica-cardamom-saffron.jpg", badge:"هيل وزعفران", rating:4.9, reviews:203, origin:"يافع — خلطة عربية", notes:"هيل • زعفران • قرنفل", desc:"قهوة عربية مطحونة مضاف إليها الهيل والزعفران على الطريقة اليمنية، جاهزة للدلة. 250 غرام.", stock:38 },
+  { id:25, name:"قهوة تركي سبشل — وسط", en:"Special Turkish Coffee — Medium", cat:"qahwa", price:25, oldPrice:null, weight:"250غ", img:"assets/products/turkish-middle.jpg", badge:"تركي وسط", rating:4.7, reviews:88, origin:"يافع — تحميص تركي", notes:"كاكاو • مكسرات محمصة • سكر بني", desc:"طحنة تركية ناعمة بتحميص وسط، رغوة غنية ونكهة كاكاو متوازنة.", stock:34 }
 ];
 
 /* ── تخزين آمن: بعض الأجهزة/الأوضاع تمنع localStorage وقد تُعطّل المتجر ── */
@@ -113,7 +124,7 @@ function renderProducts(){
     return `
     <article class="bg-white rounded-[24px] border border-gold/20 overflow-hidden card-hover flex flex-col">
       <div class="relative cursor-pointer" onclick="quickView(${p.id})">
-        <img src="${p.img}" alt="${p.name}" class="pimg" loading="lazy" decoding="async">
+        <img src="${p.img}" alt="${p.name}" class="pimg" loading="lazy" decoding="async" onerror="imgRescue(this)">
         <span class="absolute top-3 right-3 bg-ink text-cream text-[11px] font-black px-3 py-1.5 rounded-full">${p.badge}</span>
         ${discount?`<span class="absolute top-3 left-3 bg-red-600 text-white text-[11px] font-black px-2.5 py-1.5 rounded-full">خصم ${discount}%</span>`:''}
         <button onclick="event.stopPropagation(); toggleWish(${p.id})" class="absolute bottom-3 left-3 w-9 h-9 rounded-full ${inWish?'bg-red-500 text-white':'bg-white/90 text-ink'} flex items-center justify-center shadow" aria-label="مفضلة">${inWish?'♥':'♡'}</button>
@@ -192,7 +203,7 @@ function toggleWishlistView(){
   // simple: render wishlist directly
   grid.innerHTML = list.map(p=>`
     <article class="bg-white rounded-[24px] border border-gold/20 overflow-hidden card-hover flex flex-col">
-      <div class="relative cursor-pointer" onclick="quickView(${p.id})"><img src="${p.img}" alt="${p.name}" class="pimg" loading="lazy" decoding="async"><span class="absolute top-3 right-3 bg-ink text-cream text-[11px] font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
+      <div class="relative cursor-pointer" onclick="quickView(${p.id})"><img src="${p.img}" alt="${p.name}" class="pimg" loading="lazy" decoding="async" onerror="imgRescue(this)"><span class="absolute top-3 right-3 bg-ink text-cream text-[11px] font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
       <div class="p-5 flex flex-col flex-1"><h3 class="font-black">${p.name}</h3><p class="text-sm text-coffee/60 mt-1">${p.notes}</p>
       <div class="mt-auto pt-4 flex items-center justify-between"><span class="font-black text-xl">${fmt(p.price)}</span><button onclick="addToCart(${p.id})" class="btn-gold px-4 py-2.5 rounded-full text-sm">أضف للسلة</button></div></div>
     </article>`).join('');
@@ -327,7 +338,7 @@ function quickView(id){
   const p = PRODUCTS.find(x=>x.id===id); if(!p) return;
   quickId = id;
   $('quickContent').innerHTML = `
-    <div class="relative"><img src="${p.img}" alt="${p.name}" class="pimg pimg-tall md:rounded-r-[28px]"><span class="absolute top-4 right-4 bg-ink text-cream text-xs font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
+    <div class="relative"><img src="${p.img}" alt="${p.name}" class="pimg pimg-tall md:rounded-r-[28px]" onerror="imgRescue(this)"><span class="absolute top-4 right-4 bg-ink text-cream text-xs font-black px-3 py-1.5 rounded-full">${p.badge}</span></div>
     <div class="p-6 lg:p-8">
       <p class="text-xs font-black tracking-widest text-golddark">${p.origin} • ${p.weight}</p>
       <h3 class="font-black text-2xl mt-2 leading-snug">${p.name}</h3>
@@ -760,6 +771,15 @@ function toast(msg){
   el.innerHTML = `<span class="text-gold">●</span> ${msg}`;
   $('toastWrap').appendChild(el);
   setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 2600);
+}
+
+/* إن فشل تحميل صورة محلية (نسخة تطبيق قديمة لا تحوي الصور) → نجلبها من الموقع الرسمي */
+function imgRescue(el){
+  if(!el || el.dataset.rescued) return;
+  const src = el.getAttribute('src') || '';
+  if(!src || /^https?:/i.test(src)) return;
+  el.dataset.rescued = '1';
+  el.src = 'https://adencom.github.io/-/' + src.replace(/^\.?\//,'');
 }
 
 // ─── الاتصال بقاعدة البيانات (Supabase) ───────────────────────────
