@@ -446,10 +446,18 @@ async function subscribe(e){
 
 /* ─── الشهادات: صور مصغّرة تُفتح بعارض كامل ─────────────────────── */
 const CERTS = [
-  { img:'assets/certificates/trademark-yemen.jpg',        icon:'🏅', title:'تسجيل علامة تجارية',      issuer:'وزارة الصناعة والتجارة اليمنية' },
-  { img:'assets/certificates/ministry-quality-yemen.jpg', icon:'⭐', title:'تقدير لحسن الجودة',       issuer:'وزارة التجارة والصناعة اليمنية' },
-  { img:'assets/certificates/certificate-fao.jpg',        icon:'🌾', title:'مشاركة منظمة الفاو',      issuer:'منظمة الأغذية والزراعة (FAO)' },
-  { img:'assets/certificates/certificate-smeps.jpg',      icon:'🤝', title:'مشاركة SMEPS',            issuer:'SMEPS — اليمن' }
+  { img:'assets/certificates/trademark-yemen.jpg', icon:'🏅',
+    title:'تسجيل علامة تجارية', issuer:'وزارة الصناعة والتجارة اليمنية',
+    note:'رقم الشهادة 7457 · صدرت 25 مارس 2025 · حماية عشر سنوات حتى 2033' },
+  { img:'assets/certificates/ministry-quality-yemen.jpg', icon:'⭐',
+    title:'تقدير لحسن الجودة', issuer:'وزارة الصناعة والتجارة اليمنية',
+    note:'خطاب شكر وعرفان موقّع من نائب وزير الصناعة والتجارة' },
+  { img:'assets/certificates/certificate-fao.jpg', icon:'🌾',
+    title:'مشاركة منظمة الفاو', issuer:'منظمة الأغذية والزراعة (FAO)',
+    note:'المعرض العالمي الأول «من البذور إلى الأغذية» — روما، 10–13 أكتوبر 2025' },
+  { img:'assets/certificates/certificate-smeps.jpg', icon:'🤝',
+    title:'مشاركة SMEPS', issuer:'وكالة تنمية المنشآت الصغيرة والأصغر — اليمن',
+    note:'البرنامج التدريبي في تذوق البن — مشروع الوصول للأسواق (ATM) · عدن، 20–22 أغسطس 2024' }
 ];
 let certIndex = 0;
 
@@ -476,6 +484,8 @@ function openCert(i){
   img.alt = c.title + ' — ' + c.issuer;
   $('certTitle').textContent = c.title;
   $('certIssuer').textContent = c.issuer;
+  const note = $('certNote');
+  if(note) { note.textContent = c.note || ''; note.classList.toggle('hidden', !c.note); }
   $('certCount').textContent = `${certIndex + 1} / ${CERTS.length}`;
   $('certModal').classList.remove('hidden');
   $('certModal').classList.add('flex');
