@@ -444,6 +444,62 @@ async function subscribe(e){
   $('newsletterEmail').value='';
 }
 
+/* ─── الشهادات: صور مصغّرة تُفتح بعارض كامل ─────────────────────── */
+const CERTS = [
+  { img:'assets/certificates/trademark-yemen.jpg',        icon:'🏅', title:'تسجيل علامة تجارية',      issuer:'وزارة الصناعة والتجارة اليمنية' },
+  { img:'assets/certificates/ministry-quality-yemen.jpg', icon:'⭐', title:'تقدير لحسن الجودة',       issuer:'وزارة التجارة والصناعة اليمنية' },
+  { img:'assets/certificates/certificate-fao.jpg',        icon:'🌾', title:'مشاركة منظمة الفاو',      issuer:'منظمة الأغذية والزراعة (FAO)' },
+  { img:'assets/certificates/certificate-smeps.jpg',      icon:'🤝', title:'مشاركة SMEPS',            issuer:'SMEPS — اليمن' }
+];
+let certIndex = 0;
+
+/* إن غابت الصورة (لم تُجلب بعد) نُظهر أيقونة بدل مربع مكسور */
+function certImgFallback(img){
+  if(!img || !img.parentNode) return;
+  const holder = img.parentNode;
+  const icon = img.getAttribute('data-icon') || '🏅';
+  const alt = img.getAttribute('alt') || '';
+  img.remove();
+  if(holder.querySelector('.cert-fb')) return;
+  const span = document.createElement('span');
+  span.className = 'cert-fb absolute inset-0 flex flex-col items-center justify-center gap-1 text-coffee/35 px-2 text-center';
+  span.innerHTML = `<span class="text-4xl">${icon}</span><span class="text-[10px] font-bold leading-tight">${alt}</span>`;
+  holder.appendChild(span);
+}
+
+function openCert(i){
+  if(!CERTS.length) return;
+  certIndex = Math.max(0, Math.min(CERTS.length - 1, Number(i) || 0));
+  const c = CERTS[certIndex];
+  const img = $('certImg');
+  img.src = c.img;
+  img.alt = c.title + ' — ' + c.issuer;
+  $('certTitle').textContent = c.title;
+  $('certIssuer').textContent = c.issuer;
+  $('certCount').textContent = `${certIndex + 1} / ${CERTS.length}`;
+  $('certModal').classList.remove('hidden');
+  $('certModal').classList.add('flex');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeCert(){
+  $('certModal').classList.add('hidden');
+  $('certModal').classList.remove('flex');
+  document.body.style.overflow = '';
+}
+
+function certNav(dir){
+  openCert((certIndex + dir + CERTS.length) % CERTS.length);
+}
+
+document.addEventListener('keydown', function(e){
+  const open = $('certModal') && !$('certModal').classList.contains('hidden');
+  if(!open) return;
+  if(e.key === 'Escape') closeCert();
+  if(e.key === 'ArrowRight') certNav(-1);   // RTL: يمين = السابق
+  if(e.key === 'ArrowLeft')  certNav(1);
+});
+
 const SHARE_TITLE = 'جولدن يافع كوفي — القهوة المختصة اليمنية';
 const SHARE_TEXT  = 'قهوة يمنية مختصة من مدرجات يافع… من البذرة إلى الكوب ☕';
 

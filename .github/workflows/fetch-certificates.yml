@@ -1,0 +1,61 @@
+name: جلب صور الشهادات من الموقع الرسمي
+
+# يُشغَّل يدويًا فقط: ينزّل صور الشهادات من yafagolden.com
+# ويحوّلها إلى JPG ويحفظها في assets/certificates/ ثم يرفعها للمستودع.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    name: تنزيل الصور وحفظها
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: تجهيز ImageMagick
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick webp || true
+
+      - name: تنزيل الصور وتحويلها
+        run: |
+          set -e
+          mkdir -p assets/certificates
+          BASE="https://yafagolden.com/_astro"
+          declare -A FILES=(
+            ["trademark-yemen"]="trademark-yemen.EWwyZhc5_18etbE.webp"
+            ["ministry-quality-yemen"]="ministry-quality-yemen.C-Z96x3p_10B6FY.webp"
+            ["certificate-fao"]="certificate-fao.ZLEL-hQD_Z1qnm4W.webp"
+            ["certificate-smeps"]="certificate-smeps.BITZAT7m_Z2nW11M.webp"
+          )
+          for name in "${!FILES[@]}"; do
+            url="$BASE/${FILES[$name]}"
+            echo "→ $name"
+            curl -fsSL --retry 3 -A "Mozilla/5.0 (compatible; yafa-store-build)" "$url" -o "/tmp/$name.webp"
+            # تحويل إلى JPG مع تصغير أقصى عرض 1600px (متوافق مع كل الأجهزة وخفيف)
+            if command -v convert >/dev/null 2>&1; then
+              convert "/tmp/$name.webp" -background white -alpha remove -alpha off \
+                -resize '1600x1600>' -strip -quality 86 "assets/certificates/$name.jpg"
+            else
+              echo "!! ImageMagick غير متوفر — نحفظ WebP كما هو"
+              cp "/tmp/$name.webp" "assets/certificates/$name.webp"
+            fi
+          done
+          ls -lh assets/certificates
+
+      - name: حفظ في المستودع
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/certificates
+          if git diff --cached --quiet; then
+            echo "لا تغييرات — الصور محدّثة أصلًا"
+          else
+            git commit -m "chore(assets): صور الشهادات من الموقع الرسمي"
+            git push origin main
+          fi

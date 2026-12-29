@@ -399,12 +399,69 @@
       <div>
         <p class="text-sm font-black tracking-[0.2em] text-golddark">الشهادات والتقديرات</p>
         <h3 class="font-serif-ar text-3xl font-bold mt-2">ثقة موثقة محلياً ودولياً.</h3>
-        <div class="grid sm:grid-cols-2 gap-3 mt-5">
-          <div class="bg-white rounded-2xl border border-gold/20 p-4 flex items-center gap-3"><span class="text-2xl">🏅</span><div><p class="font-bold text-sm">تسجيل علامة تجارية</p><p class="text-xs text-coffee/60">وزارة الصناعة والتجارة اليمنية</p></div></div>
-          <div class="bg-white rounded-2xl border border-gold/20 p-4 flex items-center gap-3"><span class="text-2xl">⭐</span><div><p class="font-bold text-sm">تقدير لحسن الجودة</p><p class="text-xs text-coffee/60">وزارة التجارة والصناعة</p></div></div>
-          <div class="bg-white rounded-2xl border border-gold/20 p-4 flex items-center gap-3"><span class="text-2xl">🌾</span><div><p class="font-bold text-sm">مشاركة منظمة الفاو</p><p class="text-xs text-coffee/60">منظمة الأغذية والزراعة</p></div></div>
-          <div class="bg-white rounded-2xl border border-gold/20 p-4 flex items-center gap-3"><span class="text-2xl">🤝</span><div><p class="font-bold text-sm">مشاركة SMEPS</p><p class="text-xs text-coffee/60">SMEPS اليمن</p></div></div>
+        <div class="grid grid-cols-2 gap-3 mt-5">
+          <button type="button" onclick="openCert(0)" aria-label="فتح شهادة تسجيل علامة تجارية — وزارة الصناعة والتجارة اليمنية"
+                  class="cert-card group text-right bg-white rounded-2xl border border-gold/20 overflow-hidden hover:border-gold hover:shadow-xl transition">
+            <span class="relative block aspect-[4/3] bg-sand overflow-hidden">
+              <img src="assets/certificates/trademark-yemen.jpg" data-icon="🏅" loading="lazy" decoding="async"
+                   alt="شهادة تسجيل علامة تجارية — وزارة الصناعة والتجارة اليمنية"
+                   class="w-full h-full object-cover object-top transition duration-500 group-hover:scale-[1.04]"
+                   onerror="certImgFallback(this)">
+              <span class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-ink/45 to-transparent opacity-0 group-hover:opacity-100 transition"></span>
+              <span class="absolute bottom-2.5 left-2.5 bg-ink/85 text-cream text-[10.5px] font-black px-2.5 py-1 rounded-full opacity-0 group-hover:opacity-100 transition">🔍 عرض الشهادة</span>
+            </span>
+            <span class="block p-3.5">
+              <span class="block font-bold text-[13.5px] leading-snug">تسجيل علامة تجارية</span>
+              <span class="block text-[11.5px] text-coffee/60 mt-0.5">وزارة الصناعة والتجارة اليمنية</span>
+            </span>
+          </button>
+          <button type="button" onclick="openCert(1)" aria-label="فتح شهادة تقدير واعتراف لحسن الجودة — وزارة التجارة والصناعة اليمنية"
+                  class="cert-card group text-right bg-white rounded-2xl border border-gold/20 overflow-hidden hover:border-gold hover:shadow-xl transition">
+            <span class="relative block aspect-[4/3] bg-sand overflow-hidden">
+              <img src="assets/certificates/ministry-quality-yemen.jpg" data-icon="⭐" loading="lazy" decoding="async"
+                   alt="شهادة تقدير واعتراف لحسن الجودة — وزارة التجارة والصناعة اليمنية"
+                   class="w-full h-full object-cover object-top transition duration-500 group-hover:scale-[1.04]"
+                   onerror="certImgFallback(this)">
+              <span class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-ink/45 to-transparent opacity-0 group-hover:opacity-100 transition"></span>
+              <span class="absolute bottom-2.5 left-2.5 bg-ink/85 text-cream text-[10.5px] font-black px-2.5 py-1 rounded-full opacity-0 group-hover:opacity-100 transition">🔍 عرض الشهادة</span>
+            </span>
+            <span class="block p-3.5">
+              <span class="block font-bold text-[13.5px] leading-snug">تقدير لحسن الجودة</span>
+              <span class="block text-[11.5px] text-coffee/60 mt-0.5">وزارة التجارة والصناعة</span>
+            </span>
+          </button>
+          <button type="button" onclick="openCert(2)" aria-label="فتح شهادة مشاركة من منظمة الأغذية والزراعة (الفاو)"
+                  class="cert-card group text-right bg-white rounded-2xl border border-gold/20 overflow-hidden hover:border-gold hover:shadow-xl transition">
+            <span class="relative block aspect-[4/3] bg-sand overflow-hidden">
+              <img src="assets/certificates/certificate-fao.jpg" data-icon="🌾" loading="lazy" decoding="async"
+                   alt="شهادة مشاركة من منظمة الأغذية والزراعة (الفاو)"
+                   class="w-full h-full object-cover object-top transition duration-500 group-hover:scale-[1.04]"
+                   onerror="certImgFallback(this)">
+              <span class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-ink/45 to-transparent opacity-0 group-hover:opacity-100 transition"></span>
+              <span class="absolute bottom-2.5 left-2.5 bg-ink/85 text-cream text-[10.5px] font-black px-2.5 py-1 rounded-full opacity-0 group-hover:opacity-100 transition">🔍 عرض الشهادة</span>
+            </span>
+            <span class="block p-3.5">
+              <span class="block font-bold text-[13.5px] leading-snug">مشاركة منظمة الفاو</span>
+              <span class="block text-[11.5px] text-coffee/60 mt-0.5">منظمة الأغذية والزراعة</span>
+            </span>
+          </button>
+          <button type="button" onclick="openCert(3)" aria-label="فتح شهادة مشاركة من SMEPS — اليمن"
+                  class="cert-card group text-right bg-white rounded-2xl border border-gold/20 overflow-hidden hover:border-gold hover:shadow-xl transition">
+            <span class="relative block aspect-[4/3] bg-sand overflow-hidden">
+              <img src="assets/certificates/certificate-smeps.jpg" data-icon="🤝" loading="lazy" decoding="async"
+                   alt="شهادة مشاركة من SMEPS — اليمن"
+                   class="w-full h-full object-cover object-top transition duration-500 group-hover:scale-[1.04]"
+                   onerror="certImgFallback(this)">
+              <span class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-ink/45 to-transparent opacity-0 group-hover:opacity-100 transition"></span>
+              <span class="absolute bottom-2.5 left-2.5 bg-ink/85 text-cream text-[10.5px] font-black px-2.5 py-1 rounded-full opacity-0 group-hover:opacity-100 transition">🔍 عرض الشهادة</span>
+            </span>
+            <span class="block p-3.5">
+              <span class="block font-bold text-[13.5px] leading-snug">مشاركة SMEPS</span>
+              <span class="block text-[11.5px] text-coffee/60 mt-0.5">SMEPS اليمن</span>
+            </span>
+          </button>
         </div>
+        <p class="text-[11.5px] text-coffee/50 mt-3 font-bold">اضغط على أي شهادة لعرضها بالحجم الكامل — الصور الرسمية من موقع الشركة.</p>
       </div>
     </div>
   </div>
@@ -562,6 +619,28 @@
   </div>
 </div>
 
+<!-- Certificate Lightbox -->
+<div id="certModal" class="fixed inset-0 z-[75] hidden items-center justify-center p-3 sm:p-6">
+  <div class="absolute inset-0 bg-ink/90" style="backdrop-filter:blur(6px)" onclick="closeCert()"></div>
+  <div class="relative w-full max-w-3xl max-h-full flex flex-col">
+    <div class="flex items-start justify-between gap-3 mb-2.5">
+      <div class="text-cream min-w-0">
+        <p id="certTitle" class="font-black text-base sm:text-lg leading-snug"></p>
+        <p id="certIssuer" class="text-[12px] text-cream/60 font-bold mt-0.5"></p>
+      </div>
+      <button onclick="closeCert()" class="shrink-0 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-cream flex items-center justify-center text-lg transition" aria-label="إغلاق">✕</button>
+    </div>
+    <div class="bg-white rounded-2xl overflow-hidden shadow-2xl flex-1 min-h-0 flex items-center justify-center">
+      <img id="certImg" src="" alt="" class="max-w-full max-h-[72vh] object-contain">
+    </div>
+    <div class="flex items-center justify-between gap-2 mt-3">
+      <button onclick="certNav(-1)" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-cream text-sm font-black transition">‹ السابق</button>
+      <span id="certCount" class="text-cream/60 text-xs font-bold"></span>
+      <button onclick="certNav(1)" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-cream text-sm font-black transition">التالي ›</button>
+    </div>
+  </div>
+</div>
+
 <!-- Share Modal -->
 <div id="shareModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4">
   <div class="absolute inset-0 bg-ink/70 modal-bg" onclick="closeShare()"></div>
@@ -621,7 +700,7 @@
 <div id="toastWrap" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
 
 <script src="store-config.js?v=14"></script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 <script src="pwa.js?v=13"></script>
 </body>
 </html>
