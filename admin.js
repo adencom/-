@@ -7,6 +7,14 @@ let PW = sessionStorage.getItem('yafa_admin_pw') || '';
 let PRODUCTS = [];
 let ORDERS = [];
 let SUBSCRIBERS = [];
+let CATEGORIES = [];
+let CAT_FALLBACK = [
+  { slug:'nano', name_ar:'نانو لوت', icon:'💎' },
+  { slug:'roasted', name_ar:'قهوة محمصة', icon:'☕' },
+  { slug:'green', name_ar:'بن أخضر', icon:'🌱' },
+  { slug:'qahwa', name_ar:'قهوة عربية', icon:'🫖' },
+  { slug:'gift', name_ar:'هدايا', icon:'🎁' }
+];
 let confirmAction = null;
 
 const STATUS = {
@@ -17,6 +25,16 @@ const STATUS = {
   cancelled: { label: 'ملغى',            cls: 'bg-red-100 text-red-700 border-red-200',       ico: '✕' }
 };
 const CAT = { nano: 'نانو لوت', roasted: 'محمص', green: 'بن أخضر', qahwa: 'قهوة عربية', gift: 'هدايا' };
+
+/* اسم القسم العرضي — من قاعدة البيانات أولًا ثم القاموس الاحتياطي */
+function catLabel(slug) {
+  const c = CATEGORIES.find(x => x.slug === slug);
+  if (c) return (c.icon ? c.icon + ' ' : '') + c.name_ar;
+  return CAT[slug] || slug || '—';
+}
+function catOptions() {
+  return (CATEGORIES.length ? CATEGORIES : CAT_FALLBACK);
+}
 
 /* ─────────── مصادقة ─────────── */
 async function login(e) {
@@ -81,17 +99,21 @@ function handleAuthError(err) {
 async function refreshAll() {
   if (!PW) return;
   try {
-    const [products, orders, subs] = await Promise.all([
+    const [products, orders, subs, cats] = await Promise.all([
       window.yafaApi.rpc('admin_products', { p_password: PW }),
       window.yafaApi.rpc('admin_orders', { p_password: PW }),
-      window.yafaApi.rpc('admin_subscribers', { p_password: PW }).catch(() => [])
+      window.yafaApi.rpc('admin_subscribers', { p_password: PW }).catch(() => []),
+      window.yafaApi.rpc('admin_categories', { p_password: PW }).catch(() => [])
     ]);
     PRODUCTS = Array.isArray(products) ? products : [];
     ORDERS = Array.isArray(orders) ? orders : [];
     SUBSCRIBERS = Array.isArray(subs) ? subs : [];
+    CATEGORIES = Array.isArray(cats) ? cats : [];
     renderOverview();
     renderSubscribers();
     renderOrders();
+    renderCategories();
+    fillCategorySelect();
     renderProductsTable();
     loadRatesAdmin();
   } catch (err) {
@@ -197,6 +219,176 @@ function exportSubscribersCsv() {
   } catch (e) {
     toast('تعذر التصدير — جرّب من متصفح آخر', true);
   }
+}
+
+/* ─────────── الأقسام ─────────── */
+function renderCategories() {
+  const body = $('categoriesBody');
+  if (!body) return;
+
+  if (!CATEGORIES.length) {
+    body.innerHTML = `<tr><td colspan="6" class="text-center py-12 text-sm text-coffee/50">
+      لا أقسام محمّلة — تأكد من تنفيذ ملف <span dir="ltr" class="font-mono">supabase/migrations/2026-12-29-categories.sql</span> ثم اضغط تحديث
+    </td></tr>`;
+    return;
+  }
+
+  body.innerHTML = CATEGORIES.map(c => `
+    <tr class="border-t border-gold/10 hover:bg-cream/60 transition">
+      <td class="px-4 py-3">
+        <p class="font-black text-sm">${c.icon ? esc(c.icon) + ' ' : ''}${esc(c.name_ar)}</p>
+        ${c.name_en ? `<p class="text-[11px] text-coffee/50 font-bold" dir="ltr" style="text-align:right">${esc(c.name_en)}</p>` : ''}
+      </td>
+      <td class="px-3 py-3"><span class="font-mono text-[11px] bg-sand px-2 py-1 rounded-lg" dir="ltr">${esc(c.slug)}</span></td>
+      <td class="px-3 py-3 text-center">
+        <span class="text-xs font-black ${Number(c.products_count) > 0 ? 'text-golddark' : 'text-coffee/40'}">${fmtInt(c.products_count)}</span>
+      </td>
+      <td class="px-3 py-3 text-center">
+        <input type="number" min="0" value="${Number(c.sort_order) || 0}" onchange="quickUpdateCategory(${Number(c.id)}, 'sort_order', this.value)"
+               class="w-16 bg-cream border border-transparent hover:border-gold/40 focus:border-gold rounded-lg px-2 py-1 text-sm font-black text-center transition">
+      </td>
+      <td class="px-3 py-3 text-center">
+        <button onclick="quickToggleCategory(${Number(c.id)}, ${c.is_active ? 'false' : 'true'})"
+                class="text-[11px] font-black px-2.5 py-1 rounded-full transition ${c.is_active ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'}"
+                title="اضغط للتبديل">${c.is_active ? 'ظاهر' : 'مخفي'}</button>
+      </td>
+      <td class="px-4 py-3 text-left whitespace-nowrap">
+        <button onclick="openCategoryForm(${Number(c.id)})" class="text-xs font-black px-3 py-1.5 rounded-full border border-gold/40 hover:bg-ink hover:text-cream transition">تعديل</button>
+        <button onclick="askDeleteCategory(${Number(c.id)}, '${escapeAttr(c.name_ar)}', ${Number(c.products_count)})"
+                class="text-xs font-black px-3 py-1.5 rounded-full border border-red-200 text-red-600 hover:bg-red-600 hover:text-white transition">حذف</button>
+      </td>
+    </tr>`).join('');
+}
+
+/* قائمة الأقسام داخل نموذج المنتج */
+function fillCategorySelect() {
+  const sel = $('pCategory');
+  if (!sel) return;
+  const current = sel.value;
+  sel.innerHTML = catOptions().map(c =>
+    `<option value="${esc(c.slug)}">${c.icon ? esc(c.icon) + ' ' : ''}${esc(c.name_ar)}</option>`
+  ).join('');
+  if (current && [...sel.options].some(o => o.value === current)) sel.value = current;
+}
+
+function openCategoryForm(id) {
+  const c = id ? CATEGORIES.find(x => Number(x.id) === Number(id)) : null;
+  $('categoryFormTitle').textContent = c ? 'تعديل القسم' : 'قسم جديد';
+  $('cId').value = c ? c.id : '';
+  $('cNameAr').value = c ? c.name_ar || '' : '';
+  $('cNameEn').value = c ? c.name_en || '' : '';
+  $('cSlug').value = c ? c.slug || '' : '';
+  $('cIcon').value = c ? c.icon || '' : '';
+  $('cSort').value = c ? (c.sort_order != null ? c.sort_order : 99) : (Math.max(0, ...CATEGORIES.map(x => Number(x.sort_order) || 0)) + 1);
+  $('cActive').checked = c ? !!c.is_active : true;
+  const hint = $('categoryFormHint');
+  if (hint) { hint.classList.add('hidden'); hint.textContent = ''; }
+  $('categoryModal').classList.remove('hidden');
+  $('categoryModal').classList.add('flex');
+  setTimeout(() => $('cNameAr').focus(), 60);
+}
+
+function closeCategoryForm() {
+  $('categoryModal').classList.add('hidden');
+  $('categoryModal').classList.remove('flex');
+}
+
+/* توليد الرمز تلقائيًا من الاسم الإنجليزي أو العربي */
+function slugifyCategory(text) {
+  const base = String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return base || 'cat-' + Date.now().toString(36);
+}
+
+function categoryHint(msg, isError = true) {
+  const hint = $('categoryFormHint');
+  if (!hint) return;
+  hint.textContent = msg;
+  hint.className = 'text-[12px] font-bold ' + (isError ? 'text-red-600' : 'text-emerald-700');
+}
+
+async function saveCategory(e) {
+  e.preventDefault();
+  const btn = $('categorySaveBtn');
+  const payload = {
+    id: $('cId').value || null,
+    name_ar: $('cNameAr').value.trim(),
+    name_en: $('cNameEn').value.trim(),
+    slug: ($('cSlug').value.trim() || slugifyCategory($('cNameEn').value || $('cNameAr').value)).toLowerCase(),
+    icon: $('cIcon').value.trim(),
+    sort_order: $('cSort').value,
+    is_active: $('cActive').checked
+  };
+  if (!payload.name_ar) { categoryHint('الاسم بالعربية مطلوب'); return; }
+  if (!/^[a-z0-9_-]+$/.test(payload.slug)) { categoryHint('الرمز: حروف إنجليزية صغيرة وأرقام و«-» فقط'); return; }
+
+  btn.disabled = true; btn.textContent = 'جارٍ الحفظ…';
+  try {
+    await window.yafaApi.rpc('admin_save_category', { p_password: PW, p: payload });
+    closeCategoryForm();
+    await refreshAll();
+    toast(payload.id ? 'تم تحديث القسم ✓' : 'تمت إضافة القسم ✓');
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    const m = String(err.message || '');
+    categoryHint(
+      m.includes('slug_invalid') ? 'الرمز غير صالح: حروف إنجليزية صغيرة وأرقام و«-» فقط' :
+      m.includes('name_required') ? 'الاسم بالعربية مطلوب' :
+      m.includes('duplicate key') || m.includes('categories_slug_key') ? 'هذا الرمز مستخدم بقسم آخر — اختر رمزًا مختلفًا' :
+      'تعذر الحفظ: ' + m
+    );
+  } finally {
+    btn.disabled = false; btn.textContent = 'حفظ القسم';
+  }
+}
+
+function askDeleteCategory(id, name, count) {
+  if (Number(count) > 0) {
+    toast('لا يمكن حذف «' + name + '» — فيه ' + count + ' منتجات. انقل المنتجات أو أخفِ القسم.', true);
+    return;
+  }
+  $('confirmText').textContent = 'سيتم حذف قسم «' + name + '» نهائيًا. لا يمكن التراجع.';
+  confirmAction = async () => {
+    try {
+      await window.yafaApi.rpc('admin_delete_category', { p_password: PW, p_id: Number(id) });
+      await refreshAll();
+      toast('تم حذف القسم');
+    } catch (err) {
+      if (handleAuthError(err)) return;
+      toast('تعذر الحذف: ' + err.message, true);
+    }
+  };
+  $('confirmModal').classList.remove('hidden');
+  $('confirmModal').classList.add('flex');
+}
+
+async function quickUpdateCategory(id, field, value) {
+  const c = CATEGORIES.find(x => Number(x.id) === Number(id));
+  if (!c) return;
+  const payload = { id: c.id, slug: c.slug, name_ar: c.name_ar, name_en: c.name_en || '', icon: c.icon || '', sort_order: c.sort_order, is_active: c.is_active };
+  payload[field] = field === 'sort_order' ? Number(value) || 0 : value;
+  try {
+    await window.yafaApi.rpc('admin_save_category', { p_password: PW, p: payload });
+    c[field] = payload[field];
+    renderCategories();
+    fillCategorySelect();
+    toast('تم التحديث ✓');
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    toast('تعذر التحديث: ' + err.message, true);
+    await refreshAll();
+  }
+}
+
+function quickToggleCategory(id, nextActive) {
+  const c = CATEGORIES.find(x => Number(x.id) === Number(id));
+  if (!c) return;
+  const payload = { id: c.id, slug: c.slug, name_ar: c.name_ar, name_en: c.name_en || '', icon: c.icon || '', sort_order: c.sort_order, is_active: !!nextActive };
+  window.yafaApi.rpc('admin_save_category', { p_password: PW, p: payload })
+    .then(() => { c.is_active = !!nextActive; renderCategories(); toast(nextActive ? 'القسم ظاهر الآن ✓' : 'القسم مخفي من المتجر'); })
+    .catch(err => { handleAuthError(err); toast('تعذر التعديل: ' + err.message, true); });
 }
 
 /* ─────────── أسعار صرف العملات ─────────── */
@@ -415,7 +607,7 @@ function renderProductsTable() {
           </div>
         </div>
       </td>
-      <td class="px-3 py-3"><span class="text-[11px] font-black px-2.5 py-1 rounded-full bg-sand">${CAT[p.category] || p.category}</span></td>
+      <td class="px-3 py-3"><span class="text-[11px] font-black px-2.5 py-1 rounded-full bg-sand">${esc(catLabel(p.category))}</span></td>
       <td class="px-3 py-3 whitespace-nowrap">
         <div class="flex items-center gap-1">
           <span class="text-coffee/40 text-xs font-bold">$</span>
@@ -871,7 +1063,7 @@ async function changePassword(e) {
 /* ─────────── أدوات ─────────── */
 function switchTab(name) {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
-  ['overview', 'orders', 'products', 'settings'].forEach(n => {
+  ['overview', 'orders', 'products', 'categories', 'settings'].forEach(n => {
     $('tab-' + n).classList.toggle('hidden', n !== name);
   });
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -898,7 +1090,18 @@ function escapeAttr(s) { return String(s ?? '').replace(/'/g, '\\u0027').replace
 document.addEventListener('DOMContentLoaded', () => {
   $('loginForm').addEventListener('submit', login);
   $('productForm').addEventListener('submit', saveProduct);
+  $('categoryForm').addEventListener('submit', saveCategory);
   $('pwForm').addEventListener('submit', changePassword);
+
+  // توليد رمز القسم تلقائيًا من الاسم (لا يكتبه المدير يدويًا إلا إن أراد)
+  const autoSlug = () => {
+    if ($('cId').value) return;                       // في التعديل لا نلمس الرمز
+    if ($('cSlug').dataset.touched === '1') return;    // كُتب يدويًا
+    $('cSlug').value = slugifyCategory($('cNameEn').value || $('cNameAr').value);
+  };
+  if ($('cNameEn')) $('cNameEn').addEventListener('input', autoSlug);
+  if ($('cNameAr')) $('cNameAr').addEventListener('input', autoSlug);
+  if ($('cSlug')) $('cSlug').addEventListener('input', () => { $('cSlug').dataset.touched = '1'; });
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
   wireImageInputs();
   renderImageLibrary();

@@ -77,6 +77,7 @@
           <button data-tab="overview" class="tab active px-4 py-2 rounded-full text-sm font-bold border border-gold/30 transition whitespace-nowrap">نظرة عامة</button>
           <button data-tab="orders" class="tab px-4 py-2 rounded-full text-sm font-bold border border-gold/30 transition whitespace-nowrap">الطلبات</button>
           <button data-tab="products" class="tab px-4 py-2 rounded-full text-sm font-bold border border-gold/30 transition whitespace-nowrap">المنتجات</button>
+          <button data-tab="categories" class="tab px-4 py-2 rounded-full text-sm font-bold border border-gold/30 transition whitespace-nowrap">الأقسام</button>
           <button data-tab="settings" class="tab px-4 py-2 rounded-full text-sm font-bold border border-gold/30 transition whitespace-nowrap">الإعدادات</button>
         </nav>
 
@@ -235,6 +236,41 @@
       </div>
     </section>
 
+    <!-- ── الأقسام ── -->
+    <section id="tab-categories" class="hidden fade-in">
+      <div class="flex items-end justify-between gap-4 mb-5 flex-wrap">
+        <div>
+          <h2 class="font-black text-2xl">الأقسام</h2>
+          <p class="text-sm text-coffee/60 mt-1">أقسام المتجر التي تظهر كفلاتر للزوار — أضف، رتّب، أخفِ، أو احذف</p>
+        </div>
+        <button onclick="openCategoryForm()" class="btn-gold px-5 py-2.5 rounded-full text-sm">+ قسم جديد</button>
+      </div>
+
+      <div class="bg-white rounded-[24px] border border-gold/20 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm min-w-[700px]">
+            <thead class="bg-sand/60 text-coffee/70 text-xs">
+              <tr>
+                <th class="text-right px-4 py-3 font-black">القسم</th>
+                <th class="text-right px-3 py-3 font-black">الرمز</th>
+                <th class="text-center px-3 py-3 font-black">المنتجات</th>
+                <th class="text-center px-3 py-3 font-black">الترتيب</th>
+                <th class="text-center px-3 py-3 font-black">الحالة</th>
+                <th class="text-center px-4 py-3 font-black">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="categoriesBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="text-[12px] text-coffee/50 mt-4 leading-relaxed">
+        • الرمز (slug) هو ما يُخزَّن في المنتج — حروف إنجليزية صغيرة وأرقام و«-» فقط. تغييره يحدّث المنتجات المرتبطة به تلقائيًا.<br>
+        • القسم غير المفعّل يختفي من فلاتر المتجر، ومنتجاته تبقى ظاهرة تحت «الكل».<br>
+        • لا يمكن حذف قسم فيه منتجات — انقل منتجاته أو أخفِ القسم بدلًا من حذفه.
+      </p>
+    </section>
+
     <!-- ── الإعدادات ── -->
     <section id="tab-settings" class="hidden fade-in">
       <h2 class="font-black text-2xl mb-1">الإعدادات</h2>
@@ -323,6 +359,7 @@
             <option value="qahwa">قهوة عربية</option>
             <option value="gift">هدايا</option>
           </select>
+          <button type="button" onclick="switchTab('categories')" class="text-[11px] font-bold text-golddark hover:underline mt-1">إدارة الأقسام ↗</button>
         </div>
         <div>
           <label class="block text-xs font-black mb-1.5">الوزن</label>
@@ -408,6 +445,51 @@
   </div>
 </div>
 
+<!-- ── نموذج القسم ── -->
+<div id="categoryModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-ink/70" style="backdrop-filter:blur(8px)" onclick="closeCategoryForm()"></div>
+  <div class="relative bg-cream rounded-[28px] w-full max-w-lg max-h-[92vh] overflow-y-auto fade-in">
+    <div class="sticky top-0 bg-cream/95 backdrop-blur px-6 py-4 border-b border-gold/20 flex items-center justify-between">
+      <h3 id="categoryFormTitle" class="font-black text-lg">قسم جديد</h3>
+      <button onclick="closeCategoryForm()" class="w-9 h-9 rounded-full hover:bg-sand flex items-center justify-center">✕</button>
+    </div>
+    <form id="categoryForm" class="p-6 space-y-4">
+      <input type="hidden" id="cId">
+      <div>
+        <label class="block text-xs font-black mb-1.5">الاسم بالعربية *</label>
+        <input id="cNameAr" required placeholder="مثال: قهوة باردة" class="w-full bg-white border border-gold/30 rounded-2xl px-4 py-3 text-sm">
+      </div>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-black mb-1.5">الاسم بالإنجليزية</label>
+          <input id="cNameEn" dir="ltr" placeholder="Iced Coffee" class="w-full bg-white border border-gold/30 rounded-2xl px-4 py-3 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-black mb-1.5">الرمز (slug) *</label>
+          <input id="cSlug" dir="ltr" required placeholder="iced" pattern="[a-z0-9_\-]+" class="w-full bg-white border border-gold/30 rounded-2xl px-4 py-3 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-black mb-1.5">أيقونة (اختياري)</label>
+          <input id="cIcon" placeholder="🧊" maxlength="4" class="w-full bg-white border border-gold/30 rounded-2xl px-4 py-3 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-black mb-1.5">الترتيب</label>
+          <input id="cSort" type="number" min="0" value="99" class="w-full bg-white border border-gold/30 rounded-2xl px-4 py-3 text-sm">
+        </div>
+      </div>
+      <label class="flex items-center gap-3 bg-white border border-gold/25 rounded-2xl px-4 py-3 cursor-pointer">
+        <input id="cActive" type="checkbox" checked class="w-4 h-4 accent-[#C9A961]">
+        <span class="text-sm font-bold">مُفعّل — يظهر في فلاتر المتجر</span>
+      </label>
+      <p id="categoryFormHint" class="hidden text-[12px] font-bold"></p>
+      <div class="flex gap-3 pt-1">
+        <button id="categorySaveBtn" class="btn-gold flex-1 py-3.5 rounded-full font-black text-sm">حفظ القسم</button>
+        <button type="button" onclick="closeCategoryForm()" class="px-6 py-3.5 rounded-full border border-gold/40 font-bold">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- ── تأكيد الحذف ── -->
 <div id="confirmModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
   <div class="absolute inset-0 bg-ink/70" style="backdrop-filter:blur(6px)" onclick="closeConfirm()"></div>
@@ -424,7 +506,7 @@
 
 <div id="toastWrap" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
 
-<script src="store-config.js?v=13"></script>
-<script src="admin.js?v=9"></script>
+<script src="store-config.js?v=14"></script>
+<script src="admin.js?v=10"></script>
 </body>
 </html>

@@ -85,3 +85,20 @@ insert into public.products (slug, name_ar, name_en, category, price, old_price,
   ('filter-light','فلتر يافع — تحميص فاتح','Yafa Filter Light Roast','roasted',25,null,'250غ','فلتر / V60',4.7,84,'يافع — 2,350م','برغموت • خوخ • زهور بيضاء',20),
   ('heritage-mocha','موكا التراثية — يافع','Yafa Heritage Mocha','qahwa',28,null,'250غ','موكا',4.8,112,'يافع — إرث موكا','شوكولاتة • نبيذ • تراب',18)
 on conflict (slug) do nothing;
+
+-- ── الأقسام (فلاتر المتجر) ──
+create table if not exists public.categories (
+  id bigint generated always as identity primary key,
+  slug text unique not null check (slug ~ '^[a-z0-9_-]+$'),
+  name_ar text not null,
+  name_en text,
+  icon text,
+  sort_order int not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+alter table public.categories enable row level security;
+
+drop policy if exists "categories public read" on public.categories;
+create policy "categories public read" on public.categories for select using (is_active = true);

@@ -28,6 +28,7 @@ function yafaRead(key, fallback) {
 let cart = yafaRead('yafa_cart', []);
 let wishlist = yafaRead('yafa_wishlist', []);
 let activeFilter = 'all';
+let CATEGORIES = []; // أقسام من قاعدة البيانات — تسقط إلى الأزرار الثابتة إن تعذّر الجلب
 let searchQuery = '';
 let sortMode = 'featured';
 
@@ -138,6 +139,26 @@ function renderProducts(){
       </div>
     </article>`;
   }).join('');
+}
+
+/* ── شريط الأقسام: يُبنى من قاعدة البيانات، ويبقى كما هو إن تعذّر الجلب ── */
+function renderFilters(){
+  const bar = $('filters');
+  if(!bar || !CATEGORIES.length) return;
+  if(activeFilter !== 'all' && !CATEGORIES.some(c => c.slug === activeFilter)) activeFilter = 'all';
+  const chip = (slug, label, icon) =>
+    `<button data-filter="${slug}" onclick="setFilter('${slug}')" class="filter-btn${activeFilter===slug?' active':''} shrink-0 px-5 py-2.5 rounded-full border border-gold/40 font-bold text-sm bg-white">${icon ? icon + ' ' : ''}${label}</button>`;
+  bar.innerHTML = chip('all', 'الكل', '') +
+    CATEGORIES.map(c => chip(c.slug, c.name_ar || c.slug, c.icon || '')).join('');
+}
+
+async function loadCategories(){
+  try{
+    const rows = await window.yafaApi.categories();
+    if(Array.isArray(rows) && rows.length){ CATEGORIES = rows; renderFilters(); renderProducts(); }
+  }catch(err){
+    console.warn('[Yafa] تعذر تحميل الأقسام، استخدام الأقسام الافتراضية:', err.message);
+  }
 }
 
 function setFilter(f){
@@ -590,4 +611,4 @@ async function submitOrder(order){
 try { window.__yafaReady = true; if (window.YafaApp && window.YafaApp.ready) window.YafaApp.ready(); } catch (e) {}
 syncCurrencyUI();
 renderProducts(); renderCart(); updateCounts();
-if(window.yafaApi) { loadProducts(); loadRates(); }
+if(window.yafaApi) { loadProducts(); loadRates(); loadCategories(); }
