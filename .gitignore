@@ -4,3 +4,6 @@ dist/
 
 # واجهة المتجر المدمجة داخل التطبيق (تُنسخ آليًا عند البناء)
 android/app/src/main/assets/www/
+
+# مخرجات نشر Vercel
+public/
