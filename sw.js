@@ -1,5 +1,5 @@
 /* جولدن يافع كوفي — Service Worker */
-const VERSION = 'yafa-v16';
+const VERSION = 'yafa-v17';
 const SHELL_CACHE = VERSION + '-shell';
 const MEDIA_CACHE = VERSION + '-media';
 
@@ -25,7 +25,11 @@ const MEDIA = [
   './assets/product-qahwa.jpg',
   './assets/product-espresso.jpg',
   './assets/product-gift.jpg',
-  './assets/product-filter.jpg'
+  './assets/product-filter.jpg',
+  './assets/certificates/trademark-yemen.jpg',
+  './assets/certificates/ministry-quality-yemen.jpg',
+  './assets/certificates/certificate-fao.jpg',
+  './assets/certificates/certificate-smeps.jpg'
 ];
 
 self.addEventListener('install', event => {
