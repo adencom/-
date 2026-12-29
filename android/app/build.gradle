@@ -17,8 +17,10 @@ android {
     compileSdk 35
 
     defaultConfig {
-        // معرّف جديد لتفادي أي تعارض مع نسخ سابقة عالقة على الجهاز
-        applicationId "com.yafagolden.coffee"
+        // ⚠️ لا تُعِد هذا المعرّف إلى قيمة سابقة: أجهزة Vivo/Funtouch ترفض التثبيت
+        // إذا وُجد سجل قديم لنفس المعرّف على الجهاز (رسالة «التطبيق ليس مثبتًا»).
+        // عند تغييره: يُثبَّت التطبيق كتطبيق جديد نظيف (وقد يظهر أيقونة النسخة القديمة إن بقيت).
+        applicationId "com.yafagolden.ygc"
         minSdk 21
         targetSdk 35
         versionCode buildNumber
@@ -99,6 +101,7 @@ tasks.register('copyWebAssets', Copy) {
         include 'assets/*.css'
         include 'assets/*.png'
         include 'assets/*.jpg'
+        exclude 'assets/og-image.jpg'
         include 'assets/*.svg'
         include 'icons/**'
     }
