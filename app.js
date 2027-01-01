@@ -419,9 +419,26 @@ async function placeOrder(e){
   const label = btn ? btn.textContent : '';
   if(btn){ btn.disabled = true; btn.textContent = 'جارٍ إرسال الطلب…'; }
 
-  const code = await submitOrder(order);
+  let code;
+  try{
+    code = await submitOrder(order);
+  }catch(err){
+    if(btn){ btn.disabled = false; btn.textContent = label; }
+    if(err && err.rejected){
+      // رفض الخادم: لا نُسجّل الطلب محليًا ونُبقي السلة كما هي
+      const list = yafaRead('yafa_orders', []);
+      const idx = list.findIndex(o => o && o.id === order.id);
+      if(idx >= 0){ list.splice(idx, 1); try{ yafaStore.setItem('yafa_orders', JSON.stringify(list)); }catch(e){} }
+      toast(lastSubmitReject || 'تعذر إتمام الطلب');
+      const box = $('coError');
+      if(box){ box.textContent = lastSubmitReject || 'تعذر إتمام الطلب'; box.classList.remove('hidden'); }
+      return;
+    }
+    throw err;
+  }
 
   if(btn){ btn.disabled = false; btn.textContent = label; }
+  const errBox = $('coError'); if(errBox){ errBox.classList.add('hidden'); errBox.textContent = ''; }
   $('orderId').textContent = code;
 
   // كل مراسلة العملاء تذهب إلى بريد التسويق والمبيعات، مع رقم الطلب جاهزًا
@@ -833,8 +850,23 @@ async function loadProducts(){
 }
 
 let lastSubmitOffline = false;
+let lastSubmitReject = '';
+
+/* رسائل رفض الخادم (مخزون/تفعيل/بيانات ناقصة) — تُعرض للعميل ولا يُسجَّل الطلب */
+const REJECT_MESSAGES = {
+  out_of_stock: 'الكمية المطلوبة أكبر من المتوفر حاليًا في المخزون. عدّل الكمية ثم أعد المحاولة.',
+  product_unavailable: 'أحد المنتجات في سلتك لم يعد متوفرًا. حدّث الصفحة ثم أضف المنتج من جديد.',
+  empty_cart: 'السلة فارغة.',
+  code_required: 'يرجى تعبئة الاسم والجوال والعنوان لإتمام الطلب.'
+};
+function rejectMessage(err){
+  const raw = String((err && (err.message || err.error_description || err.details)) || '');
+  const key = Object.keys(REJECT_MESSAGES).find(k => raw.includes(k));
+  return key ? REJECT_MESSAGES[key] : '';
+}
 
 async function submitOrder(order){
+  lastSubmitReject = '';
   try{
     if(!window.yafaApi) throw new Error('no_api');
     const code = await window.yafaApi.rpc('place_order', {
@@ -850,6 +882,8 @@ async function submitOrder(order){
     lastSubmitOffline = false;
     return code ? String(code).replace(/^"|"$/g,'') : order.id;
   }catch(err){
+    const reject = rejectMessage(err);
+    if(reject){ lastSubmitReject = reject; const e2 = new Error('rejected'); e2.rejected = true; throw e2; }
     console.warn('[Yafa] تعذر حفظ الطلب في قاعدة البيانات، تم حفظه محلياً:', err.message);
     lastSubmitOffline = true;
     return order.id;
