@@ -117,6 +117,7 @@ async function refreshAll() {
     renderProductsTable();
     loadNotify();
     loadRatesAdmin();
+    loadShippingAdmin();
   } catch (err) {
     if (handleAuthError(err)) return;
     toast('تعذر تحميل البيانات: ' + err.message, true);
@@ -503,6 +504,115 @@ async function saveRates() {
   }
 }
 
+/* تهريب نص قبل إدخاله في HTML */
+function escapeHtml(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/* ─────────── إعدادات الشحن والتوصيل ─────────── */
+let SHIP = { mode: 'flat', flat: 8, freeOver: 0, cities: [] };
+
+async function loadShippingAdmin() {
+  try {
+    const sh = await window.yafaApi.rpc('admin_shipping', { p_password: PW });
+    if (sh && typeof sh === 'object') applyShippingForm(sh);
+  } catch (e) {
+    if (handleAuthError && handleAuthError(e)) return;
+  }
+}
+
+function applyShippingForm(sh) {
+  SHIP = {
+    mode: sh.mode === 'by_city' ? 'by_city' : 'flat',
+    flat: Number(sh.flat) >= 0 ? Number(sh.flat) : 8,
+    freeOver: Number(sh.freeOver) > 0 ? Number(sh.freeOver) : 0,
+    cities: Array.isArray(sh.cities) ? sh.cities.map(c => ({ name: String(c.name || ''), price: Number(c.price) || 0 })) : []
+  };
+  if ($('shipMode')) $('shipMode').value = SHIP.mode;
+  if ($('shipFlat')) $('shipFlat').value = SHIP.flat;
+  if ($('shipFreeOver')) $('shipFreeOver').value = SHIP.freeOver;
+  renderShippingCities(true);
+  updateShipStatus();
+}
+
+function updateShipStatus() {
+  const el = $('shipStatus');
+  if (!el) return;
+  el.textContent = SHIP.mode === 'by_city'
+    ? `حسب المدينة · ${SHIP.cities.length} مدينة`
+    : (SHIP.freeOver > 0 ? `موحّد ${SHIP.flat}$ · مجاني فوق ${SHIP.freeOver}$` : `موحّد ${SHIP.flat}$`);
+}
+
+function renderShippingCities(keepValues) {
+  const mode = $('shipMode') ? $('shipMode').value : 'flat';
+  const block = $('shipCitiesBlock');
+  if (block) block.classList.toggle('hidden', mode !== 'by_city');
+  const wrap = $('shipCities');
+  if (!wrap) return;
+  if (!keepValues) collectCities();
+  wrap.innerHTML = SHIP.cities.map((c, i) => `
+    <div class="flex items-center gap-2" data-city-row="${i}">
+      <input value="${escapeHtml(c.name)}" placeholder="اسم المدينة" data-city-name
+             class="flex-1 bg-cream border border-gold/30 rounded-2xl px-3 py-2 text-sm">
+      <input value="${Number(c.price)}" type="number" min="0" step="0.5" placeholder="0" data-city-price
+             class="w-24 bg-cream border border-gold/30 rounded-2xl px-3 py-2 text-sm">
+      <span class="text-[11px] font-black text-coffee/50">$</span>
+      <button type="button" onclick="removeCityRow(${i})" class="w-8 h-8 rounded-full hover:bg-red-50 text-red-600 shrink-0">✕</button>
+    </div>`).join('');
+  if (!SHIP.cities.length) {
+    wrap.innerHTML = '<p class="text-[11px] text-coffee/45">لا توجد مدن بعد — أضف مدينة لتحديد سعر خاص لها.</p>';
+  }
+}
+
+function collectCities() {
+  const wrap = $('shipCities');
+  if (!wrap) return;
+  const rows = Array.from(wrap.querySelectorAll('[data-city-row]'));
+  SHIP.cities = rows.map(r => ({
+    name: (r.querySelector('[data-city-name]').value || '').trim(),
+    price: Math.max(0, Number(r.querySelector('[data-city-price]').value) || 0)
+  })).filter(c => c.name);
+}
+
+function addCityRow(name, price) {
+  collectCities();
+  SHIP.cities.push({ name: name || '', price: price == null ? 0 : price });
+  renderShippingCities(true);
+  const wrap = $('shipCities');
+  const inputs = wrap ? wrap.querySelectorAll('[data-city-name]') : [];
+  if (inputs.length) inputs[inputs.length - 1].focus();
+}
+
+function removeCityRow(i) {
+  collectCities();
+  SHIP.cities.splice(i, 1);
+  renderShippingCities(true);
+}
+
+async function saveShipping() {
+  collectCities();
+  const payload = {
+    mode: $('shipMode') ? $('shipMode').value : 'flat',
+    flat: Number($('shipFlat') ? $('shipFlat').value : 8),
+    freeOver: Number($('shipFreeOver') ? $('shipFreeOver').value : 0),
+    cities: SHIP.cities
+  };
+  if (payload.mode === 'by_city' && !payload.cities.length) {
+    toast('أضف مدينة واحدة على الأقل أو اختر الشحن الموحّد', true);
+    return;
+  }
+  try {
+    const v = await window.yafaApi.rpc('admin_set_shipping', { p_password: PW, p: payload });
+    applyShippingForm(v || payload);
+    toast('تم حفظ إعدادات الشحن ✓');
+  } catch (err) {
+    if (handleAuthError(err)) return;
+    toast('تعذر الحفظ: ' + err.message, true);
+  }
+}
+
 /* ─────────── نطاق زمني + رسم المبيعات + تصدير ─────────── */
 let RANGE = 'all';
 
@@ -637,7 +747,7 @@ function renderOrders() {
             <p class="font-black text-xs text-coffee/50 mb-1">بيانات العميل</p>
             <p>📧 <a href="mailto:${esc(o.email)}" class="hover:text-golddark" dir="ltr">${esc(o.email)}</a></p>
             <p>📱 <a href="tel:${esc(o.phone || '')}" class="hover:text-golddark" dir="ltr">${esc(o.phone || '—')}</a></p>
-            <p>📍 ${esc(o.address || '—')}${o.country ? ' — ' + esc(o.country) : ''}</p>
+            <p>📍 ${esc(o.address || '—')}${o.city ? ' — ' + esc(o.city) : ''}${o.country ? ' — ' + esc(o.country) : ''}</p>
             ${o.notes ? `<p class="text-coffee/60">📝 ${esc(o.notes)}</p>` : ''}
           </div>
           <div>

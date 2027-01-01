@@ -36,7 +36,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700;800;900&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=6">
+<link rel="stylesheet" href="assets/app.css?v=7">
 <style>
   *{ -webkit-tap-highlight-color: transparent; }
   html{ scroll-behavior:smooth; }
@@ -109,11 +109,11 @@
   <div class="max-w-7xl mx-auto px-4 lg:px-8">
     <div class="flex items-center justify-between gap-2 h-[68px] sm:h-[78px] lg:h-[86px]">
       <!-- Logo -->
-      <a href="#home" class="flex items-center gap-2.5 sm:gap-3 shrink-0 group min-w-0">
+      <a href="#home" class="flex items-center gap-2 sm:gap-3 group min-w-0 max-w-[62%] sm:max-w-none">
         <img src="assets/logo.png" alt="جولدن يافع كوفي" width="52" height="52"
-             class="w-10 h-10 sm:w-12 sm:h-12 lg:w-[54px] lg:h-[54px] shrink-0 rounded-full object-cover shadow-[0_6px_18px_-8px_rgba(43,29,18,.6)] group-hover:scale-[1.04] transition-transform">
-        <div class="leading-tight">
-          <p class="font-black text-[16px] min-[400px]:text-[18px] lg:text-[23px] tracking-tight whitespace-nowrap">جولدن يافع <span class="gold-text">كوفي</span></p>
+             class="w-9 h-9 min-[400px]:w-10 min-[400px]:h-10 sm:w-12 sm:h-12 lg:w-[54px] lg:h-[54px] shrink-0 rounded-full object-cover shadow-[0_6px_18px_-8px_rgba(43,29,18,.6)] group-hover:scale-[1.04] transition-transform">
+        <div class="leading-tight min-w-0">
+          <p class="font-black text-[14.5px] min-[400px]:text-[17px] lg:text-[23px] tracking-tight truncate">جولدن يافع <span class="gold-text">كوفي</span></p>
           <p class="hidden min-[430px]:block text-[9px] lg:text-[11px] text-coffee/65 font-bold tracking-[0.16em] whitespace-nowrap">YAFA GOLDEN COFFEE • EST. 2019</p>
         </div>
       </a>
@@ -127,17 +127,19 @@
         <a href="#contact" class="relative py-1 hover:text-golddark transition after:absolute after:bottom-0 after:right-0 after:h-[2px] after:w-0 after:bg-gold after:transition-all hover:after:w-full">تواصل</a>
       </nav>
       <!-- Actions -->
-      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+      <div class="flex items-center gap-0.5 min-[400px]:gap-1 sm:gap-2 shrink-0">
         <a href="download/yafa-golden-coffee.apk" download onclick="downloadApk(event)" class="js-apk-only hidden md:flex items-center gap-2 px-3.5 py-2 rounded-full border border-gold/50 text-[13px] font-black hover:bg-ink hover:text-cream transition" title="تحميل تطبيق أندرويد">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
           <span>تحميل APK</span>
         </a>
         <select id="currencySelect" onchange="setCurrency(this.value)" aria-label="العملة"
-                class="bg-white border border-gold/40 rounded-full px-2 py-1.5 text-[11px] sm:text-[12px] font-black text-coffee cursor-pointer shrink-0">
+                class="hidden min-[560px]:block bg-white border border-gold/40 rounded-full px-2 py-1.5 text-[11px] sm:text-[12px] font-black text-coffee cursor-pointer shrink-0">
           <option value="USD">$ دولار</option>
           <option value="SAR">ر.س سعودي</option>
           <option value="YER">ر.ي يمني</option>
         </select>
+        <button id="currencyBtn" onclick="cycleCurrency()" aria-label="تغيير العملة" title="تغيير العملة"
+                class="hidden min-[380px]:inline-flex min-[560px]:hidden items-center h-9 px-2.5 rounded-full bg-white border border-gold/40 text-[11px] font-black text-coffee shrink-0">$</button>
         <button onclick="shareStore()" class="hidden min-[470px]:flex w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-sand items-center justify-center transition" aria-label="مشاركة المتجر">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></svg>
         </button>
@@ -148,12 +150,12 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
           <span id="wishlistCount" class="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-ink text-cream text-[11px] font-bold flex items-center justify-center hidden">0</span>
         </button>
-        <button onclick="openCart()" class="relative flex items-center gap-1.5 sm:gap-2 shrink-0 bg-ink text-cream pl-2.5 pr-2 sm:pl-4 sm:pr-3 py-2 sm:py-2.5 rounded-full font-bold text-[13px] sm:text-sm hover:bg-coffee transition" aria-label="سلة الشراء">
+        <button onclick="openCart()" class="relative flex items-center gap-1 sm:gap-2 shrink-0 bg-ink text-cream pl-2 pr-1.5 min-[400px]:pl-2.5 min-[400px]:pr-2 sm:pl-4 sm:pr-3 py-2 sm:py-2.5 rounded-full font-bold text-[13px] sm:text-sm hover:bg-coffee transition" aria-label="سلة الشراء">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 7h15l-1.5 9h-12z"/><path d="M6 7L5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
           <span class="hidden sm:inline">السلة</span>
           <span id="cartCount" class="w-5 h-5 sm:w-6 sm:h-6 rounded-full gold-grad text-ink text-[11px] sm:text-xs font-black flex items-center justify-center">0</span>
         </button>
-        <button onclick="toggleMobileMenu()" class="lg:hidden w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full hover:bg-sand flex items-center justify-center">
+        <button onclick="toggleMobileMenu()" class="lg:hidden w-8 h-8 min-[400px]:w-9 min-[400px]:h-9 sm:w-10 sm:h-10 shrink-0 rounded-full hover:bg-sand flex items-center justify-center">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
       </div>
@@ -594,11 +596,17 @@
       <select id="coCountry" class="w-full bg-white border border-gold/30 rounded-2xl px-4 py-3 text-sm">
         <option>اليمن</option><option>السعودية</option><option>الإمارات</option><option>قطر</option><option>الكويت</option><option>أمريكا</option><option>أخرى</option>
       </select>
+      <div id="coCityWrap" class="hidden">
+        <select id="coCity" onchange="refreshCheckoutTotals()" class="w-full bg-white border border-gold/30 rounded-2xl px-4 py-3 text-sm">
+          <option value="">اختر مدينة التوصيل…</option>
+        </select>
+      </div>
       <textarea id="coNotes" placeholder="ملاحظات (اختياري)" rows="2" class="w-full bg-white border border-gold/30 rounded-2xl px-4 py-3 text-sm"></textarea>
       <div class="bg-white rounded-2xl border border-gold/20 p-4 text-sm space-y-1.5">
         <div class="flex justify-between"><span>المجموع الفرعي</span><b id="coSubtotal">$0</b></div>
         <div class="flex justify-between"><span>الشحن</span><b id="coShipping">$0</b></div>
         <div class="flex justify-between text-base pt-2 border-t border-dashed"><span class="font-black">الإجمالي</span><b id="coTotal" class="text-golddark">$0</b></div>
+        <p id="coShipNote" class="hidden text-[11px] font-bold text-emerald-700 pt-1"></p>
       </div>
       <p class="rate-note text-[10px] text-center text-coffee/45 font-bold leading-4"></p>
       <p id="coError" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-2xl px-4 py-3 text-[12.5px] font-bold leading-5"></p>
@@ -743,7 +751,7 @@
 <div id="toastWrap" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
 
 <script src="store-config.js?v=15"></script>
-<script src="app.js?v=27"></script>
+<script src="app.js?v=28"></script>
 <script src="pwa.js?v=13"></script>
 </body>
 </html>
