@@ -517,3 +517,18 @@ insert into orders → trg_notify_new_order → net.http_post(.../functions/v1/n
 ### ملاحظات مفتوحة
 - المخزون لا يُخصَم تلقائيًا (كما في §9).
 - لتغيير الشحن **لا حاجة** لإعادة بناء APK — الإعدادات تأتي من قاعدة البيانات عند فتح المتجر.
+
+---
+
+## 11) إصدار التطبيق 1.0.43 + رفعه على Drive — 2026-12-29
+
+- بُني التطبيق تلقائيًا (workflow `android.yml`) بعد تغييرات §10، فصار يحتوي نسخة المتجر المدمجة الجديدة
+  (إصلاح زرّ السلة على الجوال + واجهة الشحن حسب المدينة) ويعمل بلا إنترنت بنفس التحديث.
+- **الإصدار:** `1.0.43` · الحجم: 6,037,665 بايت · sha256 `de236c0e5c7f7c6bb45c3aeac757efac71e310e5b7d8919889b1d38614d3ba04`
+- دُمج في `main` (PR #27) وحُدِّثت روابط المرآة في `download/apk-info.json` إلى `@main`.
+- رُفع على Google Drive في مجلد التطبيقات `1ueDFtpddwPZoB_a11QKzZQHee_fXhuXs`:
+  ملف `yafa-golden-coffee-1.0.43.apk` = `1n-vHOELi0G_vQ6P-0Hgqgy6JPUf9P0qO` (عام — anyone with link, بدون فهرسة)
+  · https://drive.google.com/file/d/1n-vHOELi0G_vQ6P-0Hgqgy6JPUf9P0qO/view
+  · مباشر `https://drive.google.com/uc?export=download&id=1n-vHOELi0G_vQ6P-0Hgqgy6JPUf9P0qO`
+- أُرسل بالبريد إلى المالك `fadhal2017@gmail.com` (رسالة `1a2d2ccd7b2ec4f2`) — **رابط Drive فقط، بلا مرفقات**.
+- نسخة `1.0.42` السابقة ما زالت على Drive: `15JP_YP1P_MUl0D1ynodocm50DUDRCORo` (يمكن أرشفتها).
