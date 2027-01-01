@@ -72,9 +72,16 @@ function setCurrency(code){
   try { if (typeof quickId !== 'undefined' && quickId) quickView(quickId); } catch(e){}
   if (typeof toast === 'function') toast('العملة: ' + all[code].label);
 }
+function cycleCurrency(){
+  const order = ['USD','SAR','YER'];
+  const i = order.indexOf(CURRENCY);
+  setCurrency(order[(i + 1) % order.length]);
+}
 function syncCurrencyUI(){
   const sel = document.getElementById('currencySelect');
   if (sel) sel.value = CURRENCY;
+  const btn = document.getElementById('currencyBtn');
+  if (btn) btn.textContent = currentCurrency().symbol;
   document.querySelectorAll('.currency-opt').forEach(b => {
     const on = b.dataset.cur === CURRENCY;
     b.classList.toggle('bg-ink', on);
@@ -93,12 +100,98 @@ async function loadRates(){
     if (!window.yafaApi || !window.yafaApi.settings) return;
     const data = await window.yafaApi.settings();
     const rates = data && data.rates;
-    if (!rates) return;
-    ['USD','SAR','YER'].forEach(k => {
-      if (rates[k] && window.YAFA_CURRENCIES[k]) window.YAFA_CURRENCIES[k].rate = Number(rates[k]);
-    });
+    const cfg = window.YAFA_CURRENCIES;
+    if (rates && cfg) {
+      ['USD','SAR','YER'].forEach(k => {
+        if (rates[k] && cfg[k]) cfg[k].rate = Number(rates[k]);
+      });
+    }
+    // إعدادات الشحن تُطبَّق دائمًا حتى لو تعذّر تحديث أسعار العملة
+    try { loadShippingSettings(data && data.shipping); } catch (e) {}
     renderProducts(); renderCart(); syncCurrencyUI();
-  } catch (e) { /* تبقى النسب الافتراضية */ }
+  } catch (e) { /* تبقى النسب والأسعار الافتراضية */ }
+}
+
+/* ─────────── الشحن والتوصيل (تُعدَّل من لوحة التحكم) ───────────
+   القواعد تأتي من قاعدة البيانات: store_settings.shipping
+   { mode:'flat'|'by_city', flat:8, freeOver:0, cities:[{name,price}] }
+   الخادم يحسب الشحن بنفس القواعد (calc_shipping) عند حفظ الطلب. */
+let SHIPPING = { mode: 'flat', flat: 8, freeOver: 0, cities: [] };
+
+function loadShippingSettings(sh){
+  if (!sh || typeof sh !== 'object') return;
+  const flat = Number(sh.flat);
+  const freeOver = Number(sh.freeOver);
+  SHIPPING = {
+    mode: sh.mode === 'by_city' ? 'by_city' : 'flat',
+    flat: isFinite(flat) && flat >= 0 ? flat : 8,
+    freeOver: isFinite(freeOver) && freeOver > 0 ? freeOver : 0,
+    cities: Array.isArray(sh.cities)
+      ? sh.cities.filter(c => c && String(c.name || '').trim())
+          .map(c => ({ name: String(c.name).trim(), price: Number(c.price) || 0 }))
+      : []
+  };
+  renderCityOptions();
+  renderCart();
+  refreshCheckoutTotals();
+}
+
+function cityRequired(){
+  return SHIPPING.mode === 'by_city' && SHIPPING.cities.length > 0;
+}
+function selectedCity(){
+  const el = document.getElementById('coCity');
+  return el ? String(el.value || '').trim() : '';
+}
+function shippingFor(sub){
+  if (!(sub > 0)) return 0;
+  if (SHIPPING.freeOver > 0 && sub >= SHIPPING.freeOver) return 0;
+  if (SHIPPING.mode === 'by_city') {
+    const city = selectedCity();
+    if (city) {
+      const row = SHIPPING.cities.find(c => c.name === city);
+      if (row) return Math.max(0, Number(row.price) || 0);
+    }
+  }
+  return Math.max(0, Number(SHIPPING.flat) || 0);
+}
+function freeShippingLeft(sub){
+  if (SHIPPING.freeOver > 0 && sub > 0 && sub < SHIPPING.freeOver) return SHIPPING.freeOver - sub;
+  return 0;
+}
+
+/* قائمة المدن في نافذة الدفع — تظهر فقط إذا كان الشحن حسب المدينة */
+function renderCityOptions(){
+  const wrap = document.getElementById('coCityWrap');
+  const sel = document.getElementById('coCity');
+  if (!wrap || !sel) return;
+  const need = cityRequired();
+  wrap.classList.toggle('hidden', !need);
+  if (!need) { sel.value = ''; return; }
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">اختر مدينة التوصيل…</option>' +
+    SHIPPING.cities.map(c => `<option value="${c.name}">${c.name} — ${fmt(c.price)}</option>`).join('');
+  if (cur && SHIPPING.cities.some(c => c.name === cur)) sel.value = cur;
+}
+
+function refreshCheckoutTotals(){
+  const t = totals();
+  const needCity = cityRequired() && !selectedCity();
+  if ($('coSubtotal')) $('coSubtotal').textContent = fmt(t.sub);
+  if ($('coShipping')) {
+    $('coShipping').textContent = t.sub === 0 ? '—'
+      : needCity ? 'اختر المدينة'
+      : (t.ship === 0 ? 'مجاني 🎉' : fmt(t.ship));
+  }
+  if ($('coTotal')) $('coTotal').textContent = fmt(needCity ? t.sub : t.total);
+  const note = document.getElementById('coShipNote');
+  if (note) {
+    const left = freeShippingLeft(t.sub);
+    note.textContent = left > 0
+      ? `أضف ${fmt(left)} للحصول على شحن مجاني`
+      : (SHIPPING.freeOver > 0 && t.sub >= SHIPPING.freeOver && t.sub > 0 ? 'شحن مجاني على طلبك ✓' : '');
+    note.classList.toggle('hidden', !note.textContent);
+  }
 }
 const $ = id => document.getElementById(id);
 
@@ -244,7 +337,7 @@ function removeFromCart(key){ cart = cart.filter(c=>c.key!==key); saveCart(); up
 
 function totals(){
   const sub = cart.reduce((s,c)=>s+c.price*c.qty,0);
-  const ship = sub===0?0:8;
+  const ship = shippingFor(sub);
   return { sub, ship, total: sub+ship };
 }
 
@@ -295,7 +388,7 @@ function renderCart(){
   }
   const t = totals();
   $('subtotal').textContent = fmt(t.sub);
-  $('shipping').textContent = t.sub===0?'—':fmt(t.ship);
+  $('shipping').textContent = t.sub===0 ? '—' : (t.ship===0 ? 'مجاني 🎉' : fmt(t.ship));
   $('total').textContent = fmt(t.total);
 }
 
@@ -397,19 +490,26 @@ function closeQuick(){ $('quickModal').classList.add('hidden'); $('quickModal').
 function openCheckout(){
   if(cart.length===0){ toast('السلة فارغة'); return; }
   closeCart();
-  const t = totals();
-  $('coSubtotal').textContent = fmt(t.sub); $('coShipping').textContent = fmt(t.ship); $('coTotal').textContent = fmt(t.total);
+  renderCityOptions();
+  refreshCheckoutTotals();
+  const errBox = $('coError'); if(errBox){ errBox.classList.add('hidden'); errBox.textContent = ''; }
   $('checkoutModal').classList.remove('hidden'); $('checkoutModal').classList.add('flex'); document.body.style.overflow='hidden';
 }
 function closeCheckout(){ $('checkoutModal').classList.add('hidden'); $('checkoutModal').classList.remove('flex'); document.body.style.overflow=''; }
 
 async function placeOrder(e){
   e.preventDefault();
+  if(cityRequired() && !selectedCity()){
+    const box = $('coError');
+    if(box){ box.textContent = 'يرجى اختيار مدينة التوصيل لحساب سعر الشحن.'; box.classList.remove('hidden'); }
+    const sel = $('coCity'); if(sel) sel.focus();
+    return;
+  }
   const t = totals();
   const order = {
     id: 'YGC-' + Date.now().toString(36).toUpperCase(),
     name: $('coName').value, email: $('coEmail').value, phone: $('coPhone').value,
-    address: $('coAddress').value, country: $('coCountry').value, notes: $('coNotes').value,
+    address: $('coAddress').value, city: selectedCity(), country: $('coCountry').value, notes: $('coNotes').value,
     items: cart, subtotal: t.sub, shipping: t.ship, total: t.total, date: new Date().toISOString()
   };
   const orders = yafaRead('yafa_orders', []);
@@ -872,7 +972,7 @@ async function submitOrder(order){
     const code = await window.yafaApi.rpc('place_order', {
       p_customer: {
         name: order.name, email: order.email, phone: order.phone,
-        address: order.address, country: order.country, notes: order.notes
+        address: order.address, city: order.city || '', country: order.country, notes: order.notes
       },
       p_items: order.items.map(i => ({
         product_id: String(i.id), product_name: i.name, weight: i.weight, grind: i.grind,

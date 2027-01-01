@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/app.css?v=6">
+<link rel="stylesheet" href="assets/app.css?v=7">
 <style>
   *{ -webkit-tap-highlight-color: transparent; }
   body{ font-family:'Tajawal',sans-serif; background:#F7F1E6; color:#1A1510; }
@@ -309,6 +309,42 @@
         <div class="bg-white rounded-[24px] border border-gold/20 p-6 lg:col-span-2">
           <div class="flex items-start justify-between gap-3 flex-wrap mb-1">
             <div>
+              <h3 class="font-black">🚚 الشحن والتوصيل</h3>
+              <p class="text-xs text-coffee/60 mt-1">تُطبَّق فورًا على المتجر وعلى الطلبات الجديدة — الشحن يُحسب على الخادم.</p>
+            </div>
+            <span id="shipStatus" class="text-[11px] font-black bg-cream rounded-full px-3 py-1.5 text-coffee/60 shrink-0">—</span>
+          </div>
+          <div class="grid sm:grid-cols-3 gap-3 mt-4">
+            <div>
+              <label class="block text-[11px] font-black mb-1.5">طريقة الحساب</label>
+              <select id="shipMode" onchange="renderShippingCities()" class="w-full bg-cream border border-gold/30 rounded-2xl px-3 py-2.5 text-sm font-bold">
+                <option value="flat">سعر موحّد لكل الطلبات</option>
+                <option value="by_city">حسب مدينة التوصيل</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-black mb-1.5">سعر الشحن الموحّد ($)</label>
+              <input id="shipFlat" type="number" min="0" step="0.5" value="8" class="w-full bg-cream border border-gold/30 rounded-2xl px-3 py-2.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-black mb-1.5">شحن مجاني فوق ($)</label>
+              <input id="shipFreeOver" type="number" min="0" step="1" value="0" class="w-full bg-cream border border-gold/30 rounded-2xl px-3 py-2.5 text-sm">
+              <p class="text-[10px] text-coffee/45 mt-1">0 = بلا شحن مجاني</p>
+            </div>
+          </div>
+          <div id="shipCitiesBlock" class="hidden mt-4">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <p class="text-[11px] font-black text-coffee/60">أسعار المدن (المدينة غير المذكورة تأخذ السعر الموحّد)</p>
+              <button type="button" onclick="addCityRow()" class="text-xs font-black border border-gold/40 rounded-full px-3.5 py-1.5 hover:bg-sand">+ إضافة مدينة</button>
+            </div>
+            <div id="shipCities" class="space-y-2 mt-2"></div>
+          </div>
+          <button type="button" onclick="saveShipping()" class="btn-gold w-full py-3 rounded-full text-sm mt-4">حفظ إعدادات الشحن</button>
+          <p id="shipHint" class="text-[11px] text-coffee/45 mt-2 leading-relaxed">مثال: شحن موحّد 8$ — أو حسب المدينة: عدن 2$ · صنعاء 5$ · تعز 4$. المتجر يعرض السعر للعميل قبل التأكيد، والخادم يحسبه مرة أخرى عند الحفظ.</p>
+        </div>
+        <div class="bg-white rounded-[24px] border border-gold/20 p-6 lg:col-span-2">
+          <div class="flex items-start justify-between gap-3 flex-wrap mb-1">
+            <div>
               <h3 class="font-black">💬 إشعارات واتساب للطلبات</h3>
               <p class="text-xs text-coffee/60 mt-1">عند كل طلب جديد تُرسل رسالة واتساب إلى رقم المبيعات — بدون بريد إلكتروني.</p>
             </div>
@@ -556,6 +592,6 @@
 <div id="toastWrap" class="fixed bottom-5 right-5 z-[70] space-y-2"></div>
 
 <script src="store-config.js?v=15"></script>
-<script src="admin.js?v=13"></script>
+<script src="admin.js?v=14"></script>
 </body>
 </html>
